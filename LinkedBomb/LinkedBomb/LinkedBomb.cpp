@@ -26,14 +26,22 @@ WCHAR szWindowClass[MAX_LOADSTRING];            // 기본 창 클래스 이름�
 
 HWND g_hWnd;
 
-bool g_shouldStop = false;
-
+// TGA Image global varibales
 TGAImage* pBGImage = nullptr;
 
+TGAImage* pBombImage[4] = { 0, };
+TGAImage* g_pFocusImage = nullptr;
+TGAImage* g_pBombMapImage = nullptr;
+TGAImage* g_pFireImage = nullptr;
+
+// (game loop)should stop
+bool g_shouldStop = false;
+
+// bombMap image
 const int32_t BOMB_MAP_X = 16;
 const int32_t BOMB_MAP_Y = 64;
-TGAImage* pBombMapImage = nullptr;
 
+// bombMap related gloabal variable
 enum class eDirecton
 {
 	RIGHT,
@@ -43,18 +51,16 @@ enum class eDirecton
 	COUNT
 };
 
-const int32_t ROW_BOMB_NUM = 8;
+const int32_t BOMB_IMAGE_SIZE = 64;
+
+const int32_t ROW_BOMB_NUM = 10;
 const int32_t COL_BOMB_NUM = 5;
 const size_t MAX_BOMB_COUNT = (ROW_BOMB_NUM * COL_BOMB_NUM);
-
-const int32_t BOMB_IMAGE_SIZE = 64;
-TGAImage* pBombImage[4] = { 0, };
 
 bool bBombExist[ROW_BOMB_NUM][COL_BOMB_NUM] = { 0, };
 eDirecton bombDirections[ROW_BOMB_NUM][COL_BOMB_NUM] = { (eDirecton)0, };
 
-TGAImage* g_pFocusImage = nullptr;
-
+// focusImage related global variable
 int32_t g_focusStartX = 16;
 int32_t g_focusStartY = 64;
 int32_t g_focusEndX = g_focusStartX + BOMB_IMAGE_SIZE * (COL_BOMB_NUM - 1);
@@ -66,7 +72,18 @@ int32_t g_focusedBombCol = 0;
 int32_t g_focusX = 16;
 int32_t g_focusY = 64;
 
+// fps inforamtion global variable
 wchar_t g_fpsString[64] = { 0, };
+
+struct Pos
+{
+	int32_t X;
+	int32_t Y;
+};
+
+bool g_shouldExplodeBomb = false;
+Pos g_explodingBombs[MAX_BOMB_COUNT] = { 0, };
+uint32_t g_bombNotExplodedCount = 0;
 
 /* =================================================================================== */
 
@@ -138,8 +155,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
 	assert(bImageLoaded);
 
-	pBombMapImage = new TGAImage;
-	bImageLoaded = pBombMapImage->Load24BitsTGAImage("assets/bombMap.tga");
+	g_pBombMapImage = new TGAImage;
+	bImageLoaded = g_pBombMapImage->Load24BitsTGAImage("assets/bombMap.tga");
+
+	assert(bImageLoaded);
+
+	g_pFireImage = new TGAImage;
+	bImageLoaded = g_pFireImage->Load24BitsTGAImage("assets/fire.tga");
 
 	assert(bImageLoaded);
 
@@ -151,11 +173,23 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 			{
 				bBombExist[row][col] = true;
 			}
-			bombDirections[row][col] = eDirecton::RIGHT;
+			bombDirections[row][col] = eDirecton::DOWN;
 		}
 	}
 
 	StartCalculateFPS();
+
+	uint64_t oldTickCount = GetTickCount64();
+	uint64_t bombExplodeTick = oldTickCount;
+	uint64_t fireMoveTick = oldTickCount;
+
+	const int32_t fireStartY = g_focusStartY;
+	const int32_t fireEndY = g_focusEndY;
+
+	int32_t fireX = g_focusEndX + BOMB_IMAGE_SIZE;
+	int32_t fireY = fireStartY;
+
+	bool checkBombMustGoDown = false;
 
 	while (true)
 	{
@@ -176,12 +210,131 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		}
 		else
 		{
+			uint64_t tickCount = GetTickCount64();
+			uint64_t elaspedBombExplodeTick = tickCount - bombExplodeTick;
+			uint64_t elaspedFireMoveTick = tickCount - fireMoveTick;
+
+			if (elaspedFireMoveTick > 500)
+			{
+				fireMoveTick = tickCount;
+
+				if (checkBombMustGoDown)
+				{
+					bool stopBombGoDown = true;
+
+					for (int32_t row = ROW_BOMB_NUM - 1; row >= 0; --row)
+					{
+						for (int32_t col = 0; col < COL_BOMB_NUM; ++col)
+						{
+							if (bBombExist[row][col])
+							{
+								if (row + 1 < ROW_BOMB_NUM - 1 && !bBombExist[row + 1][col])
+								{
+									stopBombGoDown = false;
+
+									bBombExist[row + 1][col] = bBombExist[row][col];
+
+									if (bombDirections[row][col] == eDirecton::RIGHT || bombDirections[row][col] == eDirecton::LEFT)
+									{
+										bombDirections[row - 1][col] = bombDirections[row][col];
+									}
+									else if (bombDirections[row][col] == eDirecton::UP)
+									{
+										bombDirections[row - 1][col] = eDirecton::DOWN;
+									}
+									else
+									{
+										bombDirections[row - 1][col] = eDirecton::UP;
+									}
+
+									bBombExist[row][col] = false;
+								}
+							}
+						}
+					}
+
+					if (stopBombGoDown)
+					{
+						checkBombMustGoDown = false;
+					}
+				}
+
+				if (!g_shouldExplodeBomb)
+				{
+					fireY += 64;
+
+					if (fireY > fireEndY)
+					{
+						fireY = fireStartY;
+					}
+
+					int32_t fireMovedDistance = fireY - fireStartY;
+					if (!g_shouldExplodeBomb && fireMovedDistance % 64 == 0)
+					{
+						int32_t rowToCheckFired = fireMovedDistance / 64;
+						if (bBombExist[rowToCheckFired][COL_BOMB_NUM - 1] && bombDirections[rowToCheckFired][COL_BOMB_NUM - 1] == eDirecton::RIGHT)
+						{
+							g_shouldExplodeBomb = true;
+							g_explodingBombs[g_bombNotExplodedCount++] = { COL_BOMB_NUM - 1, rowToCheckFired };
+						}
+					}
+				}
+			}
+			else if (elaspedBombExplodeTick > 1000)
+			{
+				bombExplodeTick = tickCount;
+
+				if (g_shouldExplodeBomb)
+				{
+					Pos bombsLinkedWithExploded[MAX_BOMB_COUNT] = { 0, };
+					uint32_t bombsLinkedWithExplodedCount = 0;
+
+					for (uint32_t i = 0; i < g_bombNotExplodedCount; ++i)
+					{
+						const int32_t x = g_explodingBombs[i].X;
+						const int32_t y = g_explodingBombs[i].Y;
+						bBombExist[y][x] = false;
+
+						if (x + 1 < COL_BOMB_NUM && bBombExist[y][x + 1] && bombDirections[y][x + 1] == eDirecton::LEFT)
+						{
+							bombsLinkedWithExploded[bombsLinkedWithExplodedCount++] = { x + 1, y };
+						}
+
+						if (y + 1 < ROW_BOMB_NUM && bBombExist[y + 1][x] && bombDirections[y + 1][x] == eDirecton::UP)
+						{
+							bombsLinkedWithExploded[bombsLinkedWithExplodedCount++] = { x, y + 1 };
+						}
+
+						if (x - 1 >= 0 && bBombExist[y][x - 1] && bombDirections[y][x - 1] == eDirecton::RIGHT)
+						{
+							bombsLinkedWithExploded[bombsLinkedWithExplodedCount++] = { x - 1, y };
+						}
+
+						if (y - 1 >= 0 && bBombExist[y - 1][x] && bombDirections[y - 1][x] == eDirecton::DOWN)
+						{
+							bombsLinkedWithExploded[bombsLinkedWithExplodedCount++] = { x, y - 1 };
+						}
+					}
+
+					if (bombsLinkedWithExplodedCount == 0)
+					{
+						g_shouldExplodeBomb = false;
+						checkBombMustGoDown = true;
+					}
+
+					for (uint32_t i = 0; i < bombsLinkedWithExplodedCount; ++i)
+					{
+						g_explodingBombs[i] = bombsLinkedWithExploded[i];
+					}
+					g_bombNotExplodedCount = bombsLinkedWithExplodedCount;
+				} 
+			}
 
 			pDDraw->LockBackBuffer();
 			{
 				pDDraw->ClearScreen();
 				pDDraw->DrawBitmap(0, 0, pBGImage->GetWidth(), pBGImage->GetHeight(), pBGImage->GetImage());
-				pDDraw->DrawBitmap(BOMB_MAP_X, BOMB_MAP_Y, pBombMapImage->GetWidth(), pBombMapImage->GetHeight(), pBombMapImage->GetImage());
+				pDDraw->DrawBitmap(BOMB_MAP_X, BOMB_MAP_Y, g_pBombMapImage->GetWidth(), g_pBombMapImage->GetHeight(), g_pBombMapImage->GetImage());
 
 				for (size_t row = 0; row < ROW_BOMB_NUM; ++row)
 				{
@@ -196,6 +349,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 				}
 
 				pDDraw->DrawBitmapWithColorKey(g_focusX, g_focusY, g_pFocusImage->GetWidth(), g_pFocusImage->GetHeight(), g_pFocusImage->GetImage(), g_pFocusImage->GetPixel(30, 30));
+				pDDraw->DrawBitmapWithColorKey(fireX, fireY, g_pFireImage->GetWidth(), g_pFireImage->GetHeight(), g_pFireImage->GetImage(), g_pFireImage->GetPixel(0, 0));
 			}
 			pDDraw->UnlockBackBuffer();
 
@@ -254,7 +408,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	pBombImage[3] = nullptr;
 
 	delete g_pFocusImage;
-	delete pBombMapImage;
+	delete g_pBombMapImage;
 
 	return (int)msg.wParam;
 }
