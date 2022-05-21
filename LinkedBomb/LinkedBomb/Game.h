@@ -30,6 +30,12 @@ public:
 	void OnUpdateWindowPos();
 	void OnKeyPressed(WPARAM wparam);
 private:
+	void updateFocus();
+	void updateBombDirection();
+	void updateBombPosition();
+
+	void drawBombImage();
+
 	enum
 	{
 		BOMB_MAP_X = 16,
@@ -41,52 +47,52 @@ private:
 		COL_BOMB_NUM = 5,
 		MAX_BOMB_COUNT = ROW_BOMB_NUM * COL_BOMB_NUM,
 
-		g_focusStartX = 16,
-		g_focusStartY = 64,
-		g_focusEndX = 272,
-		g_focusEndY = 640,
+		FOCUS_START_X = 16,
+		FOCUS_START_Y = 64,
+		FOCUS_END_X = 272,
+		FOCUS_END_Y = 640,
 
-		fireStartY = 64,
-		fireEndY = 640
+		FIRE_START_Y = 64,
+		FIRE_END_Y = 640
 	};
 
-	DDraw* pDDraw;
+	DDraw* m_pDDraw;
 
-	TGAImage* pBGImage;
-	TGAImage* pBombImage[4];
-	TGAImage* g_pFocusImage;
-	TGAImage* g_pBombMapImage;
-	TGAImage* g_pFireImage;
+	TGAImage* m_pBackgroundImage;
+	TGAImage* m_pBombImage[4];
+	TGAImage* m_pFocusImage;
+	TGAImage* m_pBombMapImage;
+	TGAImage* m_pFireImage;
 
-	bool bBombExist[ROW_BOMB_NUM][COL_BOMB_NUM];
-	eDirecton bombDirections[ROW_BOMB_NUM][COL_BOMB_NUM];
+	bool m_bombExist[ROW_BOMB_NUM][COL_BOMB_NUM];
+	eDirecton m_bombDirections[ROW_BOMB_NUM][COL_BOMB_NUM];
 
-	bool g_shouldExplodeBomb;
-	Pos g_explodingBombs[MAX_BOMB_COUNT];
-	uint32_t g_bombNotExplodedCount;
+	bool m_shouldExplodeBomb;
+	Pos m_explodingBombs[MAX_BOMB_COUNT];
+	uint32_t m_bombNotExplodedCount;
 
-	int32_t g_focusedBombRow;
-	int32_t g_focusedBombCol;
+	int32_t m_focusedBombRow;
+	int32_t m_focusedBombCol;
 
-	int32_t g_focusX;
-	int32_t g_focusY;
+	int32_t m_focusX;
+	int32_t m_focusY;
 
-	wchar_t g_fpsString[64];
+	wchar_t m_fpsString[64];
 
-	bool UpKeyDown;
-	bool RightKeyDown;
-	bool LeftKeyDown;
-	bool DownKeyDown;
-	bool SpaceKeyDown;
+	bool m_UpKeyDown;
+	bool m_RightKeyDown;
+	bool m_LeftKeyDown;
+	bool m_DownKeyDown;
+	bool m_SpaceKeyDown;
 
-	uint64_t oldTickCount = GetTickCount64();
-	uint64_t bombExplodeTick = oldTickCount;
-	uint64_t fireMoveTick = oldTickCount;
+	uint64_t m_oldTickCount = GetTickCount64();
+	uint64_t m_bombExplodeTick = m_oldTickCount;
+	uint64_t m_fireMoveTick = m_oldTickCount;
 
-	bool checkBombMustGoDown;
+	bool m_checkBombMustGoDown;
 
-	int32_t fireX = 336;
-	int32_t fireY = 64;
+	int32_t m_fireX;
+	int32_t m_fireY;
 };
 
 extern Game* g_pGame;

@@ -8,83 +8,83 @@
 Game* g_pGame = nullptr;
 
 Game::Game()
-	: pDDraw(nullptr)
-	, pBGImage(nullptr)
-	, g_pFocusImage(nullptr)
-	, g_pBombMapImage(nullptr)
-	, g_pFireImage(nullptr)
-	, g_shouldExplodeBomb(false)
-	, g_bombNotExplodedCount(0)
-	, g_focusedBombRow(0)
-	, g_focusedBombCol(0)
-	, g_focusX(g_focusStartX)
-	, g_focusY(g_focusStartY)
-	, UpKeyDown(false)
-	, RightKeyDown(false)
-	, LeftKeyDown(false)
-	, DownKeyDown(false)
-	, SpaceKeyDown(false)
-	, oldTickCount(0)
-	, bombExplodeTick(0)
-	, fireMoveTick(0)
-	, checkBombMustGoDown(false)
-	, fireX(336)
-	, fireY(64)
+	: m_pDDraw(nullptr)
+	, m_pBackgroundImage(nullptr)
+	, m_pFocusImage(nullptr)
+	, m_pBombMapImage(nullptr)
+	, m_pFireImage(nullptr)
+	, m_shouldExplodeBomb(false)
+	, m_bombNotExplodedCount(0)
+	, m_focusedBombRow(0)
+	, m_focusedBombCol(0)
+	, m_focusX(FOCUS_START_X)
+	, m_focusY(FOCUS_START_Y)
+	, m_UpKeyDown(false)
+	, m_RightKeyDown(false)
+	, m_LeftKeyDown(false)
+	, m_DownKeyDown(false)
+	, m_SpaceKeyDown(false)
+	, m_oldTickCount(0)
+	, m_bombExplodeTick(0)
+	, m_fireMoveTick(0)
+	, m_checkBombMustGoDown(false)
+	, m_fireX(336)
+	, m_fireY(64)
 {
-	memset(pBombImage, 0, 4);
+	memset(m_pBombImage, 0, 4);
 
-	memset(bBombExist, 0, MAX_BOMB_COUNT);
-	memset(bombDirections, 0, MAX_BOMB_COUNT);
+	memset(m_bombExist, 0, MAX_BOMB_COUNT);
+	memset(m_bombDirections, 0, MAX_BOMB_COUNT);
 
-	memset(g_explodingBombs, 0, MAX_BOMB_COUNT);
+	memset(m_explodingBombs, 0, MAX_BOMB_COUNT);
 
-	memset(g_fpsString, 0, 64);
+	memset(m_fpsString, 0, 64);
 }
 
 void Game::Initialize(HWND hwnd)
 {
 	srand((uint32_t)time(NULL));
 
-	pDDraw = new DDraw;
-	pDDraw->Initialize(hwnd);
+	m_pDDraw = new DDraw;
+	m_pDDraw->Initialize(hwnd);
 
-	pBGImage = new TGAImage;
-	bool bImageLoaded = pBGImage->Load24BitsTGAImage("assets/background.tga");
-
-	assert(bImageLoaded);
-
-	pBombImage[0] = new TGAImage;
-	bImageLoaded = pBombImage[0]->Load24BitsTGAImage("assets/bombRight.tga");
+	m_pBackgroundImage = new TGAImage;
+	bool bImageLoaded = m_pBackgroundImage->Load24BitsTGAImage("assets/background.tga");
 
 	assert(bImageLoaded);
 
-	pBombImage[1] = new TGAImage;
-	bImageLoaded = pBombImage[1]->Load24BitsTGAImage("assets/bombDown.tga");
+	m_pBombImage[0] = new TGAImage;
+	bImageLoaded = m_pBombImage[0]->Load24BitsTGAImage("assets/bombRight.tga");
 
 	assert(bImageLoaded);
 
-	pBombImage[2] = new TGAImage;
-	bImageLoaded = pBombImage[2]->Load24BitsTGAImage("assets/bombLeft.tga");
+	m_pBombImage[1] = new TGAImage;
+	bImageLoaded = m_pBombImage[1]->Load24BitsTGAImage("assets/bombDown.tga");
 
 	assert(bImageLoaded);
 
-	pBombImage[3] = new TGAImage;
-	bImageLoaded = pBombImage[3]->Load24BitsTGAImage("assets/bombUP.tga");
+	m_pBombImage[2] = new TGAImage;
+	bImageLoaded = m_pBombImage[2]->Load24BitsTGAImage("assets/bombLeft.tga");
 
 	assert(bImageLoaded);
 
-	g_pFocusImage = new TGAImage;
-	bImageLoaded = g_pFocusImage->Load24BitsTGAImage("assets/focus.tga");
+	m_pBombImage[3] = new TGAImage;
+	bImageLoaded = m_pBombImage[3]->Load24BitsTGAImage("assets/bombUP.tga");
 
 	assert(bImageLoaded);
 
-	g_pBombMapImage = new TGAImage;
-	bImageLoaded = g_pBombMapImage->Load24BitsTGAImage("assets/bombMap.tga");
+	m_pFocusImage = new TGAImage;
+	bImageLoaded = m_pFocusImage->Load24BitsTGAImage("assets/focus.tga");
 
 	assert(bImageLoaded);
 
-	g_pFireImage = new TGAImage;
-	bImageLoaded = g_pFireImage->Load24BitsTGAImage("assets/fire.tga");
+	m_pBombMapImage = new TGAImage;
+	bImageLoaded = m_pBombMapImage->Load24BitsTGAImage("assets/bombMap.tga");
+
+	assert(bImageLoaded);
+
+	m_pFireImage = new TGAImage;
+	bImageLoaded = m_pFireImage->Load24BitsTGAImage("assets/fire.tga");
 
 	assert(bImageLoaded);
 
@@ -94,94 +94,270 @@ void Game::Initialize(HWND hwnd)
 		{
 			if (row >= 3)
 			{
-				bBombExist[row][col] = true;
+				m_bombExist[row][col] = true;
 			}
-			bombDirections[row][col] = eDirecton::DOWN;
+			m_bombDirections[row][col] = eDirecton::DOWN;
 		}
 	}
 
 	StartCalculateFPS();
 
-	oldTickCount = GetTickCount64();
-	bombExplodeTick = oldTickCount;
-	fireMoveTick = oldTickCount;
+	m_oldTickCount = GetTickCount64();
+	m_bombExplodeTick = m_oldTickCount;
+	m_fireMoveTick = m_oldTickCount;
 }
 
 void Game::Update()
 {
-	if (UpKeyDown)
-	{
-		UpKeyDown = false;
+	uint64_t tickCount = GetTickCount64();
+	uint64_t elaspedBombExplodeTick = tickCount - m_bombExplodeTick;
+	uint64_t elaspedFireMoveTick = tickCount - m_fireMoveTick;
 
-		if (g_focusY == g_focusStartY)
+	updateFocus();
+	updateBombDirection();
+
+	if (elaspedFireMoveTick > 500)
+	{
+		m_fireMoveTick = tickCount;
+
+		updateBombPosition();
+
+		if (!m_shouldExplodeBomb)
 		{
-			g_focusY = g_focusEndY;
-			g_focusedBombRow = ROW_BOMB_NUM - 1;
+			m_fireY += 64;
+
+			if (m_fireY > FIRE_END_Y)
+			{
+				m_fireY = FIRE_START_Y;
+			}
+
+			int32_t fireMovedDistance = m_fireY - FIRE_START_Y;
+			if (!m_shouldExplodeBomb && fireMovedDistance % 64 == 0)
+			{
+				int32_t rowToCheckFired = fireMovedDistance / 64;
+				if (m_bombExist[rowToCheckFired][COL_BOMB_NUM - 1] && m_bombDirections[rowToCheckFired][COL_BOMB_NUM - 1] == eDirecton::RIGHT)
+				{
+					m_shouldExplodeBomb = true;
+					m_explodingBombs[m_bombNotExplodedCount++] = { COL_BOMB_NUM - 1, rowToCheckFired };
+				}
+			}
+		}
+	}
+	else if (elaspedBombExplodeTick > 1000)
+	{
+		m_bombExplodeTick = tickCount;
+
+		if (m_shouldExplodeBomb)
+		{
+			Pos bombsLinkedWithExploded[MAX_BOMB_COUNT] = { 0, };
+			uint32_t bombsLinkedWithExplodedCount = 0;
+
+			for (uint32_t i = 0; i < m_bombNotExplodedCount; ++i)
+			{
+				const int32_t x = m_explodingBombs[i].X;
+				const int32_t y = m_explodingBombs[i].Y;
+				m_bombExist[y][x] = false;
+
+				if (x + 1 < COL_BOMB_NUM && m_bombExist[y][x + 1] && m_bombDirections[y][x + 1] == eDirecton::LEFT)
+				{
+					bombsLinkedWithExploded[bombsLinkedWithExplodedCount++] = { x + 1, y };
+				}
+
+				if (y + 1 < ROW_BOMB_NUM && m_bombExist[y + 1][x] && m_bombDirections[y + 1][x] == eDirecton::UP)
+				{
+					bombsLinkedWithExploded[bombsLinkedWithExplodedCount++] = { x, y + 1 };
+				}
+
+				if (x - 1 >= 0 && m_bombExist[y][x - 1] && m_bombDirections[y][x - 1] == eDirecton::RIGHT)
+				{
+					bombsLinkedWithExploded[bombsLinkedWithExplodedCount++] = { x - 1, y };
+				}
+
+				if (y - 1 >= 0 && m_bombExist[y - 1][x] && m_bombDirections[y - 1][x] == eDirecton::DOWN)
+				{
+					bombsLinkedWithExploded[bombsLinkedWithExplodedCount++] = { x, y - 1 };
+				}
+			}
+
+			if (bombsLinkedWithExplodedCount == 0)
+			{
+				m_shouldExplodeBomb = false;
+				m_checkBombMustGoDown = true;
+			}
+
+			for (uint32_t i = 0; i < bombsLinkedWithExplodedCount; ++i)
+			{
+				m_explodingBombs[i] = bombsLinkedWithExploded[i];
+			}
+			m_bombNotExplodedCount = bombsLinkedWithExplodedCount;
+		}
+	}
+}
+
+void Game::DrawScene()
+{
+	m_pDDraw->LockBackBuffer();
+	m_pDDraw->ClearScreen();
+	{
+		m_pDDraw->DrawBitmap(0, 0, m_pBackgroundImage->GetWidth(), m_pBackgroundImage->GetHeight(), m_pBackgroundImage->GetImage());
+		m_pDDraw->DrawBitmap(BOMB_MAP_X, BOMB_MAP_Y, m_pBombMapImage->GetWidth(), m_pBombMapImage->GetHeight(), m_pBombMapImage->GetImage());
+
+		drawBombImage();
+
+		m_pDDraw->DrawBitmapWithColorKey(m_focusX, m_focusY, m_pFocusImage->GetWidth(), m_pFocusImage->GetHeight(), m_pFocusImage->GetImage(), m_pFocusImage->GetPixel(30, 30));
+		m_pDDraw->DrawBitmapWithColorKey(m_fireX, m_fireY, m_pFireImage->GetWidth(), m_pFireImage->GetHeight(), m_pFireImage->GetImage(), m_pFireImage->GetPixel(0, 0));
+	}
+	m_pDDraw->UnlockBackBuffer();
+
+	HDC hdc = m_pDDraw->GetDC();
+	{
+		SetBkMode(hdc, TRANSPARENT);
+
+		COLORREF oldColor = GetTextColor(hdc);
+		COLORREF color = 0x0000FF00;
+
+		SetTextColor(hdc, color);
+
+		RECT rt = { 0, 0, 80, 20 };
+
+		DrawText(hdc, m_fpsString, -1, &rt, DT_LEFT);
+
+		SetTextColor(hdc, oldColor);
+	}
+	m_pDDraw->ReleaseDC(hdc);
+
+	m_pDDraw->Blt();
+
+	UpdateFPS();
+
+	int32_t fps;
+	bool bFPSChanged = GetFPS(&fps);
+
+	if (bFPSChanged)
+	{
+		wsprintf(m_fpsString, L"FPS: %u\n", fps);
+	}
+
+	// wsprintf(fpsString, L"FPS: %u\n", fps);
+}
+
+void Game::OnUpdateWindowPos()
+{
+	m_pDDraw->OnUpdateWindowPos();
+}
+
+void Game::OnKeyPressed(WPARAM wparam)
+{
+	switch (wparam)
+	{
+	case VK_UP:
+	{
+		m_UpKeyDown = true;
+		break;
+	}
+	case VK_DOWN:
+	{
+		m_DownKeyDown = true;
+		break;
+	}
+	case VK_RIGHT:
+	{
+		m_RightKeyDown = true;
+		break;
+	}
+	case VK_LEFT:
+	{
+		m_LeftKeyDown = true;
+		break;
+	}
+	case VK_SPACE:
+	{
+		m_SpaceKeyDown = true;
+		break;
+	}
+	default:
+		break;
+	}
+}
+
+void Game::updateFocus()
+{
+	if (m_UpKeyDown)
+	{
+		m_UpKeyDown = false;
+
+		if (m_focusY == FOCUS_START_Y)
+		{
+			m_focusY = FOCUS_END_Y;
+			m_focusedBombRow = ROW_BOMB_NUM - 1;
 		}
 		else
 		{
-			g_focusY -= 64;
-			--g_focusedBombRow;
+			m_focusY -= 64;
+			--m_focusedBombRow;
 		}
 	}
 
-	if (DownKeyDown)
+	if (m_DownKeyDown)
 	{
-		DownKeyDown = false;
+		m_DownKeyDown = false;
 
-		if (g_focusY == g_focusEndY)
+		if (m_focusY == FOCUS_END_Y)
 		{
-			g_focusY = g_focusStartY;
-			g_focusedBombRow = 0;
+			m_focusY = FOCUS_START_Y;
+			m_focusedBombRow = 0;
 
 		}
 		else
 		{
-			g_focusY += 64;
-			++g_focusedBombRow;
+			m_focusY += 64;
+			++m_focusedBombRow;
 
 		}
 	}
 
-	if (RightKeyDown)
+	if (m_RightKeyDown)
 	{
-		RightKeyDown = false;
+		m_RightKeyDown = false;
 
-		if (g_focusX == g_focusEndX)
+		if (m_focusX == FOCUS_END_X)
 		{
-			g_focusX = g_focusStartX;
-			g_focusedBombCol = 0;
+			m_focusX = FOCUS_START_X;
+			m_focusedBombCol = 0;
 		}
 		else
 		{
-			g_focusX += 64;
-			++g_focusedBombCol;
+			m_focusX += 64;
+			++m_focusedBombCol;
 		}
 	}
 
-	if (LeftKeyDown)
+	if (m_LeftKeyDown)
 	{
-		LeftKeyDown = false;
+		m_LeftKeyDown = false;
 
-		if (g_focusX == g_focusStartX)
+		if (m_focusX == FOCUS_START_X)
 		{
-			g_focusX = g_focusEndX;
-			g_focusedBombCol = COL_BOMB_NUM - 1;
+			m_focusX = FOCUS_END_X;
+			m_focusedBombCol = COL_BOMB_NUM - 1;
 		}
 		else
 		{
-			g_focusX -= 64;
-			--g_focusedBombCol;
+			m_focusX -= 64;
+			--m_focusedBombCol;
 		}
 	}
+}
 
-	if (SpaceKeyDown)
+void Game::updateBombDirection()
+{
+	if (m_SpaceKeyDown)
 	{
-		SpaceKeyDown = false;
+		m_SpaceKeyDown = false;
 
-		if (bBombExist[g_focusedBombRow][g_focusedBombCol])
+		if (m_bombExist[m_focusedBombRow][m_focusedBombCol])
 		{
-			eDirecton* direction = &bombDirections[g_focusedBombRow][g_focusedBombCol];
+			eDirecton* direction = &m_bombDirections[m_focusedBombRow][m_focusedBombCol];
 			switch (*direction)
 			{
 			case eDirecton::RIGHT:
@@ -201,262 +377,106 @@ void Game::Update()
 			}
 		}
 	}
+}
 
-	uint64_t tickCount = GetTickCount64();
-	uint64_t elaspedBombExplodeTick = tickCount - bombExplodeTick;
-	uint64_t elaspedFireMoveTick = tickCount - fireMoveTick;
-
-	if (elaspedFireMoveTick > 500)
+void Game::updateBombPosition()
+{
+	if (!m_checkBombMustGoDown)
 	{
-		fireMoveTick = tickCount;
+		return;
+	}
 
-		if (checkBombMustGoDown)
+	bool stopBombGoDown = true;
+
+	for (int32_t row = ROW_BOMB_NUM - 2; row >= 0; --row)
+	{
+		for (int32_t col = 0; col < COL_BOMB_NUM; ++col)
 		{
-			bool stopBombGoDown = true;
-
-			for (int32_t row = ROW_BOMB_NUM - 2; row >= 0; --row)
+			if (m_bombExist[row][col])
 			{
-				for (int32_t col = 0; col < COL_BOMB_NUM; ++col)
+				if (row + 1 <= ROW_BOMB_NUM - 1 && !m_bombExist[row + 1][col])
 				{
-					if (bBombExist[row][col])
+					stopBombGoDown = false;
+
+					m_bombExist[row + 1][col] = m_bombExist[row][col];
+					m_bombExist[row][col] = false;
+
+					if (m_bombDirections[row][col] == eDirecton::RIGHT || m_bombDirections[row][col] == eDirecton::LEFT)
 					{
-
-						if (row + 1 <= ROW_BOMB_NUM - 1 && !bBombExist[row + 1][col])
-						{
-							stopBombGoDown = false;
-
-							bBombExist[row + 1][col] = bBombExist[row][col];
-							bBombExist[row][col] = false;
-
-							if (bombDirections[row][col] == eDirecton::RIGHT || bombDirections[row][col] == eDirecton::LEFT)
-							{
-								bombDirections[row + 1][col] = bombDirections[row][col];
-							}
-							else if (bombDirections[row][col] == eDirecton::UP)
-							{
-								bombDirections[row + 1][col] = eDirecton::DOWN;
-							}
-							else
-							{
-								bombDirections[row + 1][col] = eDirecton::UP;
-							}
-						}
+						m_bombDirections[row + 1][col] = m_bombDirections[row][col];
+					}
+					else if (m_bombDirections[row][col] == eDirecton::UP)
+					{
+						m_bombDirections[row + 1][col] = eDirecton::DOWN;
+					}
+					else
+					{
+						m_bombDirections[row + 1][col] = eDirecton::UP;
 					}
 				}
 			}
-
-			if (stopBombGoDown)
-			{
-				checkBombMustGoDown = false;
-			}
-		}
-
-		if (!g_shouldExplodeBomb)
-		{
-			fireY += 64;
-
-			if (fireY > fireEndY)
-			{
-				fireY = fireStartY;
-			}
-
-			int32_t fireMovedDistance = fireY - fireStartY;
-			if (!g_shouldExplodeBomb && fireMovedDistance % 64 == 0)
-			{
-				int32_t rowToCheckFired = fireMovedDistance / 64;
-				if (bBombExist[rowToCheckFired][COL_BOMB_NUM - 1] && bombDirections[rowToCheckFired][COL_BOMB_NUM - 1] == eDirecton::RIGHT)
-				{
-					g_shouldExplodeBomb = true;
-					g_explodingBombs[g_bombNotExplodedCount++] = { COL_BOMB_NUM - 1, rowToCheckFired };
-				}
-			}
 		}
 	}
-	else if (elaspedBombExplodeTick > 1000)
+
+	if (stopBombGoDown)
 	{
-		bombExplodeTick = tickCount;
-
-		if (g_shouldExplodeBomb)
-		{
-			Pos bombsLinkedWithExploded[MAX_BOMB_COUNT] = { 0, };
-			uint32_t bombsLinkedWithExplodedCount = 0;
-
-			for (uint32_t i = 0; i < g_bombNotExplodedCount; ++i)
-			{
-				const int32_t x = g_explodingBombs[i].X;
-				const int32_t y = g_explodingBombs[i].Y;
-				bBombExist[y][x] = false;
-
-				if (x + 1 < COL_BOMB_NUM && bBombExist[y][x + 1] && bombDirections[y][x + 1] == eDirecton::LEFT)
-				{
-					bombsLinkedWithExploded[bombsLinkedWithExplodedCount++] = { x + 1, y };
-				}
-
-				if (y + 1 < ROW_BOMB_NUM && bBombExist[y + 1][x] && bombDirections[y + 1][x] == eDirecton::UP)
-				{
-					bombsLinkedWithExploded[bombsLinkedWithExplodedCount++] = { x, y + 1 };
-				}
-
-				if (x - 1 >= 0 && bBombExist[y][x - 1] && bombDirections[y][x - 1] == eDirecton::RIGHT)
-				{
-					bombsLinkedWithExploded[bombsLinkedWithExplodedCount++] = { x - 1, y };
-				}
-
-				if (y - 1 >= 0 && bBombExist[y - 1][x] && bombDirections[y - 1][x] == eDirecton::DOWN)
-				{
-					bombsLinkedWithExploded[bombsLinkedWithExplodedCount++] = { x, y - 1 };
-				}
-			}
-
-			if (bombsLinkedWithExplodedCount == 0)
-			{
-				g_shouldExplodeBomb = false;
-				checkBombMustGoDown = true;
-			}
-
-			for (uint32_t i = 0; i < bombsLinkedWithExplodedCount; ++i)
-			{
-				g_explodingBombs[i] = bombsLinkedWithExploded[i];
-			}
-			g_bombNotExplodedCount = bombsLinkedWithExplodedCount;
-		}
+		m_checkBombMustGoDown = false;
 	}
 }
 
-void Game::DrawScene()
+void Game::drawBombImage()
 {
-	pDDraw->LockBackBuffer();
+	for (size_t row = 0; row < ROW_BOMB_NUM; ++row)
 	{
-		pDDraw->ClearScreen();
-		pDDraw->DrawBitmap(0, 0, pBGImage->GetWidth(), pBGImage->GetHeight(), pBGImage->GetImage());
-		pDDraw->DrawBitmap(BOMB_MAP_X, BOMB_MAP_Y, g_pBombMapImage->GetWidth(), g_pBombMapImage->GetHeight(), g_pBombMapImage->GetImage());
-
-		for (size_t row = 0; row < ROW_BOMB_NUM; ++row)
+		for (size_t col = 0; col < COL_BOMB_NUM; ++col)
 		{
-			for (size_t col = 0; col < COL_BOMB_NUM; ++col)
+			if (m_bombExist[row][col])
 			{
-				if (bBombExist[row][col])
-				{
-					eDirecton direction = bombDirections[row][col];
-					pDDraw->DrawBitmapWithColorKey(BOMB_MAP_X + col * BOMB_IMAGE_SIZE, BOMB_MAP_Y + (row * BOMB_IMAGE_SIZE), BOMB_IMAGE_SIZE, BOMB_IMAGE_SIZE, pBombImage[(int32_t)direction]->GetImage(), pBombImage[0]->GetPixel(0, 0));
-				}
+				eDirecton direction = m_bombDirections[row][col];
+				m_pDDraw->DrawBitmapWithColorKey(BOMB_MAP_X + col * BOMB_IMAGE_SIZE, BOMB_MAP_Y + (row * BOMB_IMAGE_SIZE), BOMB_IMAGE_SIZE, BOMB_IMAGE_SIZE, m_pBombImage[(int32_t)direction]->GetImage(), m_pBombImage[0]->GetPixel(0, 0));
 			}
 		}
-
-		pDDraw->DrawBitmapWithColorKey(g_focusX, g_focusY, g_pFocusImage->GetWidth(), g_pFocusImage->GetHeight(), g_pFocusImage->GetImage(), g_pFocusImage->GetPixel(30, 30));
-		pDDraw->DrawBitmapWithColorKey(fireX, fireY, g_pFireImage->GetWidth(), g_pFireImage->GetHeight(), g_pFireImage->GetImage(), g_pFireImage->GetPixel(0, 0));
-	}
-	pDDraw->UnlockBackBuffer();
-
-	HDC hdc = pDDraw->GetDC();
-	{
-		SetBkMode(hdc, TRANSPARENT);
-
-		COLORREF oldColor = GetTextColor(hdc);
-		COLORREF color = 0x0000FF00;
-
-		SetTextColor(hdc, color);
-
-		RECT rt = { 0, 0, 80, 20 };
-
-		DrawText(hdc, g_fpsString, -1, &rt, DT_LEFT);
-
-		SetTextColor(hdc, oldColor);
-	}
-	pDDraw->ReleaseDC(hdc);
-
-	pDDraw->Blt();
-
-	UpdateFPS();
-
-	int32_t fps;
-	bool bFPSChanged = GetFPS(&fps);
-
-	if (bFPSChanged)
-	{
-		wsprintf(g_fpsString, L"FPS: %u\n", fps);
-	}
-
-	// wsprintf(fpsString, L"FPS: %u\n", fps);
-}
-
-void Game::OnUpdateWindowPos()
-{
-	pDDraw->OnUpdateWindowPos();
-}
-
-void Game::OnKeyPressed(WPARAM wparam)
-{
-	switch (wparam)
-	{
-	case VK_UP:
-	{
-		UpKeyDown = true;
-		break;
-	}
-	case VK_DOWN:
-	{
-		DownKeyDown = true;
-		break;
-	}
-	case VK_RIGHT:
-	{
-		RightKeyDown = true;
-		break;
-	}
-	case VK_LEFT:
-	{
-		LeftKeyDown = true;
-		break;
-	}
-	case VK_SPACE:
-	{
-		SpaceKeyDown = true;
-		break;
-	}
-	default:
-		break;
 	}
 }
 
 Game::~Game()
 {
-	if (pDDraw)
+	if (m_pDDraw)
 	{
-		delete pDDraw;
-		pDDraw = nullptr;
+		delete m_pDDraw;
+		m_pDDraw = nullptr;
 	}
 
-	if (pBGImage)
+	if (m_pBackgroundImage)
 	{
-		delete pBGImage;
-		pBGImage = nullptr;
+		delete m_pBackgroundImage;
+		m_pBackgroundImage = nullptr;
 	}
 
 	for (size_t i = 0; i < 4; ++i)
 	{
-		if (pBombImage[i])
+		if (m_pBombImage[i])
 		{
-			delete pBombImage[i];
-			pBombImage[i] = nullptr;
+			delete m_pBombImage[i];
+			m_pBombImage[i] = nullptr;
 		}
 	}
 
-	if (g_pFocusImage)
+	if (m_pFocusImage)
 	{
-		delete g_pFocusImage;
-		g_pFocusImage = nullptr;
+		delete m_pFocusImage;
+		m_pFocusImage = nullptr;
 	}
 
-	if (g_pBombMapImage)
+	if (m_pBombMapImage)
 	{
-		delete g_pBombMapImage;
-		g_pBombMapImage = nullptr;
+		delete m_pBombMapImage;
+		m_pBombMapImage = nullptr;
 	}
 
-	if (g_pFireImage)
+	if (m_pFireImage)
 	{
-		delete g_pFireImage;
-		g_pFireImage = nullptr;
+		delete m_pFireImage;
+		m_pFireImage = nullptr;
 	}
 }
