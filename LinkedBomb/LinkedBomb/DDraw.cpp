@@ -4,8 +4,6 @@
 
 #include "DDraw.h"
 
-DDraw* pDDraw = nullptr;
-
 DDraw::DDraw()
 	: m_pDD(nullptr)
 	, m_pDD7(nullptr)
