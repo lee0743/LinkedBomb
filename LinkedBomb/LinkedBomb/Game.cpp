@@ -171,7 +171,7 @@ void Game::Update()
 		}
 	}
 
-	if (elaspedBombExplodeTick > 1000)
+	if (elaspedBombExplodeTick > 700)
 	{
 		m_bombExplodeTick = tickCount;
 
@@ -478,7 +478,7 @@ void Game::drawBombImage()
 			if (m_bombExist[row][col])
 			{
 				eDirection direction = m_bombDirections[row][col];
-				m_pDDraw->DrawBitmapWithColorKey(BOMB_MAP_X + col * BOMB_IMAGE_SIZE, BOMB_MAP_Y + (row * BOMB_IMAGE_SIZE), BOMB_IMAGE_SIZE, BOMB_IMAGE_SIZE, m_pBombImage[(int32_t)direction]->GetImage(), m_pBombImage[0]->GetPixel(0, 0));
+				m_pDDraw->DrawBitmapWithColorKey(BOMB_MAP_X - 11 + col * BOMB_IMAGE_SIZE, BOMB_MAP_Y - 11 + row * BOMB_IMAGE_SIZE, 86, 86, m_pBombImage[(int32_t)direction]->GetImage(), m_pBombImage[0]->GetPixel(0, 0));
 			}
 		}
 	}
