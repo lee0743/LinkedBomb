@@ -10,9 +10,6 @@
 
 #include "Game.h"
 
-#define WINDOW_WIDTH (480)
-#define WINDOW_HEIGHT (800)
-
 #define MAX_LOADSTRING 100
 
 // 전역 변수:

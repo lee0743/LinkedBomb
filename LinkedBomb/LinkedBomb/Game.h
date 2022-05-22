@@ -3,13 +3,16 @@
 #include "DDraw.h"
 #include "TGAImage.h"
 
+#define WINDOW_WIDTH (480)
+#define WINDOW_HEIGHT (800)
+
 struct Pos
 {
 	int32_t X;
 	int32_t Y;
 };
 
-enum class eDirecton
+enum class eDirection
 {
 	RIGHT,
 	DOWN,
@@ -35,6 +38,7 @@ private:
 	void updateBombPosition();
 
 	void drawBombImage();
+	void drawLine();
 
 	enum
 	{
@@ -50,7 +54,7 @@ private:
 		FOCUS_START_X = 16,
 		FOCUS_START_Y = 64,
 		FOCUS_END_X = 272,
-		FOCUS_END_Y = 640,
+		FOCUS_END_Y = 576,
 
 		FIRE_START_Y = 64,
 		FIRE_END_Y = 640
@@ -65,7 +69,7 @@ private:
 	TGAImage* m_pFireImage;
 
 	bool m_bombExist[ROW_BOMB_NUM][COL_BOMB_NUM];
-	eDirecton m_bombDirections[ROW_BOMB_NUM][COL_BOMB_NUM];
+	eDirection m_bombDirections[ROW_BOMB_NUM][COL_BOMB_NUM];
 
 	bool m_shouldExplodeBomb;
 	Pos m_explodingBombs[MAX_BOMB_COUNT];
@@ -93,6 +97,12 @@ private:
 
 	int32_t m_fireX;
 	int32_t m_fireY;
+
+	bool m_gameOver;
+	uint32_t m_score;
+
+	uint32_t m_bombExplodedCount;
+	uint32_t m_comboCount;
 };
 
 extern Game* g_pGame;
