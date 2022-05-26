@@ -36,6 +36,7 @@ private:
 	void updateFocus();
 	void updateBombDirection();
 	void updateBombPosition();
+	void updateFire();
 
 	void drawBombImage();
 	void drawLine();
@@ -57,7 +58,10 @@ private:
 		FOCUS_END_Y = 576,
 
 		FIRE_START_Y = 64,
-		FIRE_END_Y = 640
+		FIRE_END_Y = 640,
+
+		BOMB_EXPLODE_INTERVAL = 700,
+		FIRE_MOVE_INTERVAL = 500
 	};
 
 	DDraw* m_pDDraw;
@@ -90,10 +94,12 @@ private:
 	bool m_SpaceKeyDown;
 
 	uint64_t m_oldTickCount = GetTickCount64();
-	uint64_t m_bombExplodeTick = m_oldTickCount;
+	uint64_t m_oldBombExplodeTick = m_oldTickCount;
 	uint64_t m_fireMoveTick = m_oldTickCount;
+	uint32_t m_currentTickCount;
 
 	bool m_checkBombMustGoDown;
+	bool m_shouldScrollUpBoard;
 
 	int32_t m_fireX;
 	int32_t m_fireY;
@@ -103,6 +109,7 @@ private:
 
 	uint32_t m_bombExplodedCount;
 	uint32_t m_comboCount;
+
 };
 
 extern Game* g_pGame;
