@@ -165,10 +165,10 @@ void DDraw::OnUpdateWindowPos()
 void DDraw::DrawRect(int32_t x, int32_t y, int32_t width, int32_t height, uint32_t color)
 {
 	int32_t startX = max(0, x);
-	int32_t endX = min(x + width, m_width);
+	int32_t endX = min(x + width, (int32_t)m_width);
 
 	int32_t startY = max(0, y);
-	int32_t endY = min(y + height, m_height);
+	int32_t endY = min(y + height, (int32_t)m_height);
 
 	for (size_t row = startY; row < endY; ++row)
 	{
@@ -211,12 +211,12 @@ bool DDraw::DrawBitmap(int32_t x, int32_t y, int32_t width, int32_t height, cons
 		y = 0;
 	}
 
-	if (x + width > m_width)
+	if (x + width > (int32_t)m_width)
 	{
 		clipedWidth = m_width - x;
 	}
 
-	if (y + height > m_height)
+	if (y + height > (int32_t)m_height)
 	{
 		clipedHeight = m_height - y;
 	}
@@ -272,12 +272,12 @@ bool DDraw::DrawBitmapWithColorKey(int32_t x, int32_t y, int32_t width, int32_t 
 		y = 0;
 	}
 
-	if (x + width > m_width)
+	if (x + width > (int32_t)m_width)
 	{
 		clipedWidth = m_width - x;
 	}
 
-	if (y + height > m_height)
+	if (y + height > (int32_t)m_height)
 	{
 		clipedHeight = m_height - y;
 	}

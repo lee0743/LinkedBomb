@@ -107,6 +107,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <TreatWarningAsError>true</TreatWarningAsError>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -155,9 +156,10 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="DDraw.h" />
-    <ClInclude Include="Frame.h" />
+    <ClInclude Include="FPS.h" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="Game.h" />
+    <ClInclude Include="GameDef.h" />
     <ClInclude Include="LinkedBomb.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="targetver.h" />
@@ -165,7 +167,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="DDraw.cpp" />
-    <ClCompile Include="Frame.cpp" />
+    <ClCompile Include="FPS.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="LinkedBomb.cpp" />
     <ClCompile Include="TGAImage.cpp" />

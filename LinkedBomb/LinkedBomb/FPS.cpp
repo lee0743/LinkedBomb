@@ -1,5 +1,6 @@
-#include "Frame.h"
+#include "FPS.h"
 
+#include <stdint.h>
 #include <Windows.h>
 
 static int32_t s_count = 0;

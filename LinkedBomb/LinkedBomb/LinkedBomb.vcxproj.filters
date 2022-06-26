@@ -13,6 +13,18 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
+    <Filter Include="소스 파일\TGA">
+      <UniqueIdentifier>{68705bfe-5a67-4848-a3f9-e5f01a1aa32b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="소스 파일\DDraw">
+      <UniqueIdentifier>{ae986df7-3a83-4299-bba0-0324d6e3bc98}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="소스 파일\MainEntry">
+      <UniqueIdentifier>{fec35a9b-b3bf-4ee7-8c85-a798b1c10f0b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="소스 파일\Game">
+      <UniqueIdentifier>{5aa6fe3b-9c2f-4a5f-888e-dbd40764b63d}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="framework.h">
@@ -27,34 +39,37 @@
     <ClInclude Include="LinkedBomb.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
-    <ClInclude Include="DDraw.h">
-      <Filter>헤더 파일</Filter>
-    </ClInclude>
-    <ClInclude Include="Frame.h">
-      <Filter>헤더 파일</Filter>
-    </ClInclude>
     <ClInclude Include="TGAImage.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>소스 파일\TGA</Filter>
     </ClInclude>
     <ClInclude Include="Game.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>소스 파일\Game</Filter>
+    </ClInclude>
+    <ClInclude Include="FPS.h">
+      <Filter>소스 파일\Game</Filter>
+    </ClInclude>
+    <ClInclude Include="DDraw.h">
+      <Filter>소스 파일\DDraw</Filter>
+    </ClInclude>
+    <ClInclude Include="GameDef.h">
+      <Filter>소스 파일\Game</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="TGAImage.cpp">
+      <Filter>소스 파일\TGA</Filter>
+    </ClCompile>
     <ClCompile Include="LinkedBomb.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>소스 파일\MainEntry</Filter>
     </ClCompile>
     <ClCompile Include="DDraw.cpp">
-      <Filter>소스 파일</Filter>
-    </ClCompile>
-    <ClCompile Include="Frame.cpp">
-      <Filter>소스 파일</Filter>
-    </ClCompile>
-    <ClCompile Include="TGAImage.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>소스 파일\DDraw</Filter>
     </ClCompile>
     <ClCompile Include="Game.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>소스 파일\Game</Filter>
+    </ClCompile>
+    <ClCompile Include="FPS.cpp">
+      <Filter>소스 파일\Game</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

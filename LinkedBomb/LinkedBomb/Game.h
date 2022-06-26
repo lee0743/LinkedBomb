@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameDef.h"
 #include "DDraw.h"
 #include "TGAImage.h"
 
@@ -26,7 +27,7 @@ class Game final
 public:
 	Game();
 	~Game();
-	void Initialize(HWND hwnd);
+	bool Initialize(HWND hwnd);
 	void Update();
 	void DrawScene();
 
@@ -38,20 +39,10 @@ private:
 	void updateBombPosition();
 	void updateFire();
 
-	void drawBombImage();
 	void drawLine();
 
 	enum
 	{
-		BOMB_MAP_X = 16,
-		BOMB_MAP_Y = 64,
-
-		BOMB_IMAGE_SIZE = 64,
-
-		ROW_BOMB_NUM = 10,
-		COL_BOMB_NUM = 5,
-		MAX_BOMB_COUNT = ROW_BOMB_NUM * COL_BOMB_NUM,
-
 		FOCUS_START_X = 16,
 		FOCUS_START_Y = 64,
 		FOCUS_END_X = 272,
@@ -93,10 +84,10 @@ private:
 	bool m_DownKeyDown;
 	bool m_SpaceKeyDown;
 
-	uint64_t m_oldTickCount = GetTickCount64();
-	uint64_t m_oldBombExplodeTick = m_oldTickCount;
-	uint64_t m_fireMoveTick = m_oldTickCount;
-	uint32_t m_currentTickCount;
+	uint64_t m_oldTickCount;
+	uint64_t m_oldBombExplodeTick;
+	uint64_t m_fireMoveTick;
+	uint64_t m_currentTickCount;
 
 	bool m_checkBombMustGoDown;
 	bool m_shouldScrollUpBoard;
@@ -109,7 +100,6 @@ private:
 
 	uint32_t m_bombExplodedCount;
 	uint32_t m_comboCount;
-
 };
 
 extern Game* g_pGame;

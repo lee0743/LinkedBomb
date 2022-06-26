@@ -1,9 +1,10 @@
+#include <stdio.h>
 #include <assert.h>
 #include <string.h>
 #include <time.h>
 
 #include "Game.h"
-#include "Frame.h"
+#include "FPS.h"
 
 Game* g_pGame = nullptr;
 
@@ -45,52 +46,55 @@ Game::Game()
 	memset(m_fpsString, 0, 64);
 }
 
-void Game::Initialize(HWND hwnd)
+bool Game::Initialize(HWND hwnd)
 {
-	srand((uint32_t)time(NULL));
+	srand((unsigned int)GetTickCount64());
 
 	m_pDDraw = new DDraw;
 	m_pDDraw->Initialize(hwnd);
 
 	m_pBackgroundImage = new TGAImage;
-	bool bImageLoaded = m_pBackgroundImage->Load24BitsTGAImage("assets/background.tga");
+	if (m_pBackgroundImage->Load24BitsTGAImage("assets/background.tga") == false)
+	{
+		return false;
+		assert(false);
+	}
 
-	assert(bImageLoaded);
+	const size_t numFile = 4;
+	const char* fileName[numFile] = { "bombRight.tga", "bombDown.tga", "bombLeft.tga", "bombUP.tga" };
+	for (size_t i = 0; i < numFile; ++i)
+	{
+		char fileFullName[64];
+		sprintf_s(fileFullName, 64, "assets/%s", fileName[i]);
 
-	m_pBombImage[0] = new TGAImage;
-	bImageLoaded = m_pBombImage[0]->Load24BitsTGAImage("assets/bombRight.tga");
-
-	assert(bImageLoaded);
-
-	m_pBombImage[1] = new TGAImage;
-	bImageLoaded = m_pBombImage[1]->Load24BitsTGAImage("assets/bombDown.tga");
-
-	assert(bImageLoaded);
-
-	m_pBombImage[2] = new TGAImage;
-	bImageLoaded = m_pBombImage[2]->Load24BitsTGAImage("assets/bombLeft.tga");
-
-	assert(bImageLoaded);
-
-	m_pBombImage[3] = new TGAImage;
-	bImageLoaded = m_pBombImage[3]->Load24BitsTGAImage("assets/bombUP.tga");
-
-	assert(bImageLoaded);
+		m_pBombImage[i] = new TGAImage;
+		if (m_pBombImage[i]->Load24BitsTGAImage(fileFullName) == false)
+		{
+			assert(false && "cannot find bomb image file");
+			return false;
+		}
+	}
 
 	m_pFocusImage = new TGAImage;
-	bImageLoaded = m_pFocusImage->Load24BitsTGAImage("assets/focus.tga");
-
-	assert(bImageLoaded);
+	if (m_pFocusImage->Load24BitsTGAImage("assets/focus.tga") == false)
+	{
+		assert(false && "cannot find focus image file");
+		return false;
+	}
 
 	m_pBombMapImage = new TGAImage;
-	bImageLoaded = m_pBombMapImage->Load24BitsTGAImage("assets/bombMap.tga");
-
-	assert(bImageLoaded);
+	if (m_pBombMapImage->Load24BitsTGAImage("assets/bombMap.tga") == false)
+	{
+		assert(false && "caanot find bombMap file");
+		return false;
+	}
 
 	m_pFireImage = new TGAImage;
-	bImageLoaded = m_pFireImage->Load24BitsTGAImage("assets/fire.tga");
-
-	assert(bImageLoaded);
+	if (m_pFireImage->Load24BitsTGAImage("assets/fire.tga") == false)
+	{
+		assert(false && "cannot find fire image file");
+		return false;
+	}
 
 	for (size_t row = 0; row < ROW_BOMB_NUM; ++row)
 	{
@@ -109,6 +113,8 @@ void Game::Initialize(HWND hwnd)
 	m_oldTickCount = GetTickCount64();
 	m_oldBombExplodeTick = m_oldTickCount;
 	m_fireMoveTick = m_oldTickCount;
+
+	return true;
 }
 
 void Game::Update()
@@ -131,7 +137,18 @@ void Game::DrawScene()
 		m_pDDraw->DrawBitmapWithColorKey(m_focusX, m_focusY, m_pFocusImage->GetWidth(), m_pFocusImage->GetHeight(), m_pFocusImage->GetImage(), m_pFocusImage->GetPixel(30, 30));
 		m_pDDraw->DrawBitmapWithColorKey(m_fireX, m_fireY, m_pFireImage->GetWidth(), m_pFireImage->GetHeight(), m_pFireImage->GetImage(), m_pFireImage->GetPixel(0, 0));
 
-		drawBombImage();
+		for (int32_t row = 0; row < ROW_BOMB_NUM; ++row)
+		{
+			for (int32_t col = 0; col < COL_BOMB_NUM; ++col)
+			{
+				if (m_bombExist[row][col])
+				{
+					eDirection direction = m_bombDirections[row][col];
+					m_pDDraw->DrawBitmapWithColorKey(BOMB_MAP_X - 11 + col * BOMB_IMAGE_SIZE, BOMB_MAP_Y - 11 + row * BOMB_IMAGE_SIZE, 86, 86, m_pBombImage[(int32_t)direction]->GetImage(), m_pBombImage[0]->GetPixel(0, 0));
+				}
+			}
+		}
+
 		drawLine();
 	}
 	m_pDDraw->UnlockBackBuffer();
@@ -154,7 +171,6 @@ void Game::DrawScene()
 	m_pDDraw->ReleaseDC(hdc);
 
 	m_pDDraw->Blt();
-
 	UpdateFPS();
 
 	int32_t fps;
@@ -458,7 +474,7 @@ void Game::updateFire()
 {
 	uint64_t elaspedFireMoveTick = m_currentTickCount - m_fireMoveTick;
 
-	if (FIRE_MOVE_INTERVAL < 500 || m_shouldExplodeBomb)
+	if (elaspedFireMoveTick < 500 || m_shouldExplodeBomb)
 	{
 		return;
 	}
@@ -485,27 +501,12 @@ void Game::updateFire()
 	}
 }
 
-void Game::drawBombImage()
-{
-	for (size_t row = 0; row < ROW_BOMB_NUM; ++row)
-	{
-		for (size_t col = 0; col < COL_BOMB_NUM; ++col)
-		{
-			if (m_bombExist[row][col])
-			{
-				eDirection direction = m_bombDirections[row][col];
-				m_pDDraw->DrawBitmapWithColorKey(BOMB_MAP_X - 11 + col * BOMB_IMAGE_SIZE, BOMB_MAP_Y - 11 + row * BOMB_IMAGE_SIZE, 86, 86, m_pBombImage[(int32_t)direction]->GetImage(), m_pBombImage[0]->GetPixel(0, 0));
-			}
-		}
-	}
-}
-
 void Game::drawLine()
 {
 	char* pBits[WINDOW_WIDTH * 4 * 2] = { 0, };
 
 	int32_t* p = (int32_t*)pBits;
-	size_t width = m_pBombMapImage->GetWidth();
+	int32_t width = m_pBombMapImage->GetWidth();
 
 	for (size_t i = 0; i < width; ++i)
 	{

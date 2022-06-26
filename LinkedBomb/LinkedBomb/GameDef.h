@@ -1,0 +1,12 @@
+#pragma once
+#include <stdint.h>
+#include <assert.h>
+
+const int32_t BOMB_MAP_X = 16;
+const int32_t BOMB_MAP_Y = 64;
+
+const int32_t BOMB_IMAGE_SIZE = 64;
+
+const int32_t ROW_BOMB_NUM = 10;
+const int32_t COL_BOMB_NUM = 5;
+const int32_t MAX_BOMB_COUNT = ROW_BOMB_NUM * COL_BOMB_NUM;
