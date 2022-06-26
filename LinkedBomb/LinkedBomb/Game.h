@@ -3,6 +3,7 @@
 #include "GameDef.h"
 #include "DDraw.h"
 #include "TGAImage.h"
+#include "DynamicObject.h"
 
 #define WINDOW_WIDTH (480)
 #define WINDOW_HEIGHT (800)
@@ -34,11 +35,12 @@ public:
 	void OnUpdateWindowPos();
 	void OnKeyPressed(WPARAM wparam);
 private:
+	void DrawDynamicObj(int32_t x, int32_t y, const DynamicObject* pObj);
+
 	void updateFocus();
 	void updateBombDirection();
 	void updateBombPosition();
 	void updateFire();
-
 	void drawLine();
 
 	enum
@@ -62,6 +64,8 @@ private:
 	TGAImage* m_pFocusImage;
 	TGAImage* m_pBombMapImage;
 	TGAImage* m_pFireImage;
+
+	DynamicObject m_fireObj;
 
 	bool m_bombExist[ROW_BOMB_NUM][COL_BOMB_NUM];
 	eDirection m_bombDirections[ROW_BOMB_NUM][COL_BOMB_NUM];
@@ -91,9 +95,6 @@ private:
 
 	bool m_checkBombMustGoDown;
 	bool m_shouldScrollUpBoard;
-
-	int32_t m_fireX;
-	int32_t m_fireY;
 
 	bool m_gameOver;
 	uint32_t m_score;

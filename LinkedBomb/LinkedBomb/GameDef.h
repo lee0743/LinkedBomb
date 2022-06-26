@@ -10,3 +10,6 @@ const int32_t BOMB_IMAGE_SIZE = 64;
 const int32_t ROW_BOMB_NUM = 10;
 const int32_t COL_BOMB_NUM = 5;
 const int32_t MAX_BOMB_COUNT = ROW_BOMB_NUM * COL_BOMB_NUM;
+
+const int32_t FIRE_START_X = 336;
+const int32_t FIRE_START_Y = 64;

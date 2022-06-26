@@ -30,8 +30,6 @@ Game::Game()
 	, m_fireMoveTick(0)
 	, m_checkBombMustGoDown(false)
 	, m_shouldScrollUpBoard(false)
-	, m_fireX(336)
-	, m_fireY(64)
 	, m_gameOver(false)
 	, m_score(0)
 	, m_comboCount(0)
@@ -108,6 +106,8 @@ bool Game::Initialize(HWND hwnd)
 		}
 	}
 
+	m_fireObj.Create(FIRE_START_X, FIRE_START_Y, m_pFireImage);
+
 	StartCalculateFPS();
 
 	m_oldTickCount = GetTickCount64();
@@ -135,7 +135,8 @@ void Game::DrawScene()
 		m_pDDraw->DrawBitmap(0, 0, m_pBackgroundImage->GetWidth(), m_pBackgroundImage->GetHeight(), m_pBackgroundImage->GetImage());
 		m_pDDraw->DrawBitmap(BOMB_MAP_X, BOMB_MAP_Y, m_pBombMapImage->GetWidth(), m_pBombMapImage->GetHeight(), m_pBombMapImage->GetImage());
 		m_pDDraw->DrawBitmapWithColorKey(m_focusX, m_focusY, m_pFocusImage->GetWidth(), m_pFocusImage->GetHeight(), m_pFocusImage->GetImage(), m_pFocusImage->GetPixel(30, 30));
-		m_pDDraw->DrawBitmapWithColorKey(m_fireX, m_fireY, m_pFireImage->GetWidth(), m_pFireImage->GetHeight(), m_pFireImage->GetImage(), m_pFireImage->GetPixel(0, 0));
+		
+		DrawDynamicObj(m_fireObj.GetX(), m_fireObj.GetY(), &m_fireObj);
 
 		for (int32_t row = 0; row < ROW_BOMB_NUM; ++row)
 		{
@@ -227,6 +228,12 @@ void Game::OnKeyPressed(WPARAM wparam)
 	default:
 		break;
 	}
+}
+
+void Game::DrawDynamicObj(int32_t x, int32_t y, const DynamicObject* pObj)
+{
+	const TGAImage* pImage = pObj->GetImage();
+	m_pDDraw->DrawBitmapWithColorKey(x, y, pImage->GetWidth(), pImage->GetHeight(), pImage->GetImage(), pObj->GetColorKey());
 }
 
 void Game::updateFocus()
@@ -481,15 +488,17 @@ void Game::updateFire()
 
 	m_fireMoveTick = m_currentTickCount;
 	
-	m_fireY += 64;
+	int32_t fireY = m_fireObj.GetY();
+
+	fireY += 64;
 	
-	if (m_fireY > FIRE_END_Y)
+	if (fireY > FIRE_END_Y)
 	{
-		m_fireY = FIRE_START_Y;
+		fireY = FIRE_START_Y;
 		m_shouldScrollUpBoard = true;
 	}
 
-	int32_t distanceFireMoved = m_fireY - FIRE_START_Y;
+	int32_t distanceFireMoved = fireY - FIRE_START_Y;
 	if (!m_shouldExplodeBomb && distanceFireMoved % 64 == 0)
 	{
 		int32_t rowToCheckFired = distanceFireMoved / 64;
@@ -499,6 +508,8 @@ void Game::updateFire()
 			m_explodingBombs[m_bombNotExplodedCount++] = { COL_BOMB_NUM - 1, rowToCheckFired };
 		}
 	}
+	
+	m_fireObj.SetY(fireY);
 }
 
 void Game::drawLine()

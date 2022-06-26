@@ -156,6 +156,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="DDraw.h" />
+    <ClInclude Include="DynamicObject.h" />
     <ClInclude Include="FPS.h" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="Game.h" />
@@ -167,6 +168,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="DDraw.cpp" />
+    <ClCompile Include="DynamicObject.cpp" />
     <ClCompile Include="FPS.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="LinkedBomb.cpp" />

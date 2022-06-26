@@ -6,7 +6,9 @@
 class DynamicObject
 {
 public:
-	DynamicObject(int32_t x, int32_t y, const TGAImage* pImage);
+	DynamicObject();
+	bool Create(int32_t x, int32_t y, const TGAImage* pImage);
+	bool Create(int32_t x, int32_t y, const TGAImage* pImage, uint32_t m_colorKey);
 
 	inline int32_t GetX() const;
 	inline void SetX(int32_t x);
@@ -14,10 +16,13 @@ public:
 	inline int32_t GetY() const;
 	inline void SetY(int32_t y);
 
+	inline uint32_t GetColorKey() const;
+
 	inline const TGAImage* GetImage() const;
 private:
 	int32_t m_x;
 	int32_t m_y;
+	uint32_t m_colorKey;
 	const TGAImage* m_pImage;
 };
 
@@ -39,6 +44,11 @@ int32_t DynamicObject::GetY() const
 void DynamicObject::SetY(int32_t y)
 {
 	m_y = y;
+}
+
+uint32_t DynamicObject::GetColorKey() const
+{
+	return m_colorKey;
 }
 
 const TGAImage* DynamicObject::GetImage() const
