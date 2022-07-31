@@ -5,12 +5,6 @@
 #include "TGAImage.h"
 #include "DynamicObject.h"
 
-struct Bomb
-{
-	bool Exist;
-	eDirection Direction;
-};
-
 class Game final
 {
 public:
@@ -62,6 +56,8 @@ private:
 	DynamicObject m_fireObj;
 
 	Bomb m_pBombs[ROW_BOMB_NUM][COL_BOMB_NUM];
+
+	eGameStatus m_gameStatus;
 
 	bool m_shouldExplodeBomb;
 

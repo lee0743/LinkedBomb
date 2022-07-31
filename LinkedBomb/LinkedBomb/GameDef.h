@@ -17,10 +17,12 @@ const int32_t FIRE_START_Y = 64;
 #define WINDOW_WIDTH (480)
 #define WINDOW_HEIGHT (800)
 
-struct Pos
+enum class eGameStatus
 {
-	int32_t X;
-	int32_t Y;
+	Default,
+	Exploding,
+	Falling,
+	Scrolling,
 };
 
 enum class eDirection
@@ -30,4 +32,16 @@ enum class eDirection
 	LEFT,
 	UP,
 	COUNT
+};
+
+struct Bomb
+{
+	bool Exist;
+	eDirection Direction;
+};
+
+struct Pos
+{
+	int32_t X;
+	int32_t Y;
 };
