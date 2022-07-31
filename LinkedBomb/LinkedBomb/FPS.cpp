@@ -8,7 +8,7 @@ static int32_t s_oldFps = 0;
 static int32_t s_fps = 0;
 static int64_t s_oldTime = 0;
 
-void StartCalculateFPS()
+void InitializeFPS()
 {
 	s_oldTime = GetTickCount64();
 }

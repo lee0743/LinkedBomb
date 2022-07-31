@@ -2,6 +2,6 @@
 
 #include <stdint.h>
 
-void StartCalculateFPS();
+void InitializeFPS();
 void UpdateFPS();
 bool GetFPS(int32_t* outFPS);

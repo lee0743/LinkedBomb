@@ -5,6 +5,7 @@
 #pragma once
 
 #include <stdio.h>
+#include <stdlib.h>
 #include "TGAImage.h"
 
 TGAImage::TGAImage()
@@ -23,7 +24,7 @@ TGAImage::~TGAImage()
 	}
 }
 
-bool TGAImage::Load24BitsTGAImage(const char * filename)
+bool TGAImage::LoadTGA(const char * filename)
 {
 	FILE* stream = fopen(filename, "rb");
 
@@ -86,4 +87,48 @@ uint32_t TGAImage::GetPixel(uint32_t x, uint32_t y) const
 {
 	uint32_t color = *(uint32_t*)(m_pImage + (m_width * y + x) * 4);
 	return color;
+}
+
+bool Write24BitsTGAImage(const char * filename, const char * pixels, const uint16_t width, const uint16_t height)
+{
+	TGAHeader header;
+	header.IDLength = 0;
+	header.ColorMapType = 0;
+	header.ImageType = 2;
+	header.ColorMapFirst = 0;
+	header.ColorMapLength = 0;
+	header.ColorMapBits = 0;
+	header.XOrigin = 0;
+	header.YOrigin = 0;
+	header.Width = width;
+	header.Height = height;
+	header.Bits = 24;
+	header.Descriptor = 0;
+
+	unsigned char* temp = (unsigned char*)malloc(width * height * 3);
+
+	int16_t line = height;
+	for (int16_t y = 0; y < height; ++y)
+	{
+		--line;
+		for (int16_t x = 0; x < width; ++x)
+		{
+			temp[y * (width * 3) + (x * 3) + 0] = pixels[line * (width * 4) + (x * 4) + 0];
+			temp[y * (width * 3) + (x * 3) + 1] = pixels[line * (width * 4) + (x * 4) + 1];
+			temp[y * (width * 3) + (x * 3) + 2] = pixels[line * (width * 4) + (x * 4) + 2];
+		}
+	}
+
+	FILE* file = fopen(filename, "w");
+	if (file == nullptr)
+	{
+		return false;
+	}
+
+	fwrite(&header, sizeof(header), 1, file);
+	fwrite(temp, width * height * 3, 1, file);
+
+	fclose(file);
+	free(temp);
+	return true;
 }

@@ -13,3 +13,21 @@ const int32_t MAX_BOMB_COUNT = ROW_BOMB_NUM * COL_BOMB_NUM;
 
 const int32_t FIRE_START_X = 336;
 const int32_t FIRE_START_Y = 64;
+
+#define WINDOW_WIDTH (480)
+#define WINDOW_HEIGHT (800)
+
+struct Pos
+{
+	int32_t X;
+	int32_t Y;
+};
+
+enum class eDirection
+{
+	RIGHT,
+	DOWN,
+	LEFT,
+	UP,
+	COUNT
+};

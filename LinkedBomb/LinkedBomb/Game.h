@@ -5,22 +5,10 @@
 #include "TGAImage.h"
 #include "DynamicObject.h"
 
-#define WINDOW_WIDTH (480)
-#define WINDOW_HEIGHT (800)
-
-struct Pos
+struct Bomb
 {
-	int32_t X;
-	int32_t Y;
-};
-
-enum class eDirection
-{
-	RIGHT,
-	DOWN,
-	LEFT,
-	UP,
-	COUNT
+	bool Exist;
+	eDirection Direction;
 };
 
 class Game final
@@ -34,8 +22,14 @@ public:
 
 	void OnUpdateWindowPos();
 	void OnKeyPressed(WPARAM wparam);
+	void OnKeyReleased(WPARAM wparam);
 private:
 	void DrawDynamicObj(int32_t x, int32_t y, const DynamicObject* pObj);
+
+	inline void Exploding_Enqueue(const int32_t x, const int32_t y);
+	inline bool Exploding_Dequeue(int32_t* pOutX, int32_t* pOutY);
+	inline bool Exploding_Empty();
+	inline size_t Exploding_Count();
 
 	void updateFocus();
 	void updateBombDirection();
@@ -67,34 +61,33 @@ private:
 
 	DynamicObject m_fireObj;
 
-	bool m_bombExist[ROW_BOMB_NUM][COL_BOMB_NUM];
-	eDirection m_bombDirections[ROW_BOMB_NUM][COL_BOMB_NUM];
+	Bomb m_pBombs[ROW_BOMB_NUM][COL_BOMB_NUM];
 
 	bool m_shouldExplodeBomb;
-	Pos m_explodingBombs[MAX_BOMB_COUNT];
-	uint32_t m_bombNotExplodedCount;
 
-	int32_t m_focusedBombRow;
-	int32_t m_focusedBombCol;
+	Pos m_pExplodingQueue[MAX_BOMB_COUNT];
+	uint32_t m_queueStart;
+	uint32_t m_queueEnd;
+	uint32_t m_queueCount;
 
-	int32_t m_focusX;
-	int32_t m_focusY;
+	int32_t m_focusedY;
+	int32_t m_focusedX;
 
 	wchar_t m_fpsString[64];
 
-	bool m_UpKeyDown;
-	bool m_RightKeyDown;
-	bool m_LeftKeyDown;
-	bool m_DownKeyDown;
-	bool m_SpaceKeyDown;
+	bool m_KeyPressed_Up;
+	bool m_KeyPressed_Right;
+	bool m_KeyPressed_Left;
+	bool m_KeyPressed_Down;
+	bool m_KeyPressed_Space;
 
-	uint64_t m_oldTickCount;
-	uint64_t m_oldBombExplodeTick;
+	uint64_t m_oldTick;
+	uint64_t m_explodeTick;
 	uint64_t m_fireMoveTick;
-	uint64_t m_currentTickCount;
+	uint64_t m_curTick;
 
-	bool m_checkBombMustGoDown;
-	bool m_shouldScrollUpBoard;
+	bool m_bKeepBombFalling;
+	bool m_bScrollBoard;
 
 	bool m_gameOver;
 	uint32_t m_score;

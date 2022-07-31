@@ -207,6 +207,14 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		}
 	}
 	break;
+	case WM_KEYUP:
+	{
+		if (g_pGame)
+		{
+			g_pGame->OnKeyReleased(wParam);
+		}
+		break;
+	}
 	case WM_DESTROY:
 		PostQuitMessage(0);
 		g_shouldStop = true;

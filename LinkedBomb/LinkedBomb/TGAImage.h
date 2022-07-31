@@ -26,7 +26,7 @@ class TGAImage
 public:
 	TGAImage();
 	~TGAImage();
-	bool Load24BitsTGAImage(const char* filename);
+	bool LoadTGA(const char* filename);
 	const char* GetImage() const;
 	uint16_t GetWidth() const;
 	uint16_t GetHeight() const;
@@ -36,3 +36,5 @@ private:
 	uint16_t m_width;
 	uint16_t m_height;
 };
+
+bool Write24BitsTGAImage(const char * filename, const char * pixels, const uint16_t width, const uint16_t height);
