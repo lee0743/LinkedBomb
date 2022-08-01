@@ -37,6 +37,7 @@ Game::Game()
 	memset( m_pBombImage, 0, 4 );
 	memset( m_pBombs, 0, sizeof( m_pBombs ) );
 	memset( m_fpsString, 0, 64 );
+	memset( m_pBombSpriteList, 0, NUM_SPRITE );
 }
 
 bool Game::Initialize(HWND hwnd)
@@ -102,6 +103,11 @@ bool Game::Initialize(HWND hwnd)
 		}
 	}
 
+	if (!ExportSpriteListFromTGA("assets/bombSprite.tga", m_pBombSpriteList, NUM_SPRITE, SPRITE_SIZE))
+	{
+		assert(false && "cannot find bombSprite image file");
+	}
+
 	m_fireObj.Create( FIRE_START_X, FIRE_START_Y, m_pFireImage );
 
 	InitializeFPS();
@@ -132,7 +138,7 @@ void Game::DrawScene()
 
 		int32_t xPos = BOMB_MAP_X - 11;
 		int32_t yPos = BOMB_MAP_Y - 11;
-
+		
 		for (int32_t row = 0; row < ROW_BOMB_NUM; ++row)
 		{
 			for (int32_t col = 0; col < COL_BOMB_NUM; ++col)
@@ -148,7 +154,21 @@ void Game::DrawScene()
 
 			yPos += BOMB_IMAGE_SIZE;
 		}
+		
+		xPos = 0;
+		yPos = 0;
+#if 0
+		for (int32_t i = 0; i < NUM_SPRITE; ++i)
+		{
+			uint32_t colorKey = (uint32_t)(((uint32_t*)m_pBombSpriteList)[ i ]);
+			m_pDDraw->DrawBitmapWithColorKey(xPos, yPos, SPRITE_SIZE, SPRITE_SIZE, m_pBombSpriteList[ i ], colorKey );
 
+			yPos += SPRITE_SIZE;
+		}
+#else
+		m_pDDraw->DrawBitmapWithColorKey(xPos, yPos, SPRITE_SIZE, SPRITE_SIZE, m_pBombSpriteList[0], 0x00000000);
+
+#endif
 		drawLine();
 	}
 	m_pDDraw->UnlockBackBuffer();
@@ -599,9 +619,9 @@ void Game::drawLine()
 	char* pBits[WINDOW_WIDTH * 4 * 2] = { 0, };
 
 	int32_t* p = (int32_t*)pBits;
-	size_t width = (size_t)m_pBombMapImage->GetWidth();
+	int32_t width = m_pBombMapImage->GetWidth();
 
-	for (size_t i = 0; i < width; ++i)
+	for (int32_t i = 0; i < width; ++i)
 	{
 		p[i] = 0x00ff0000;
 		p[i + width] = 0x00ff0000;
@@ -609,7 +629,7 @@ void Game::drawLine()
 
 	m_pDDraw->DrawBitmap(16, 128, width, 2, (const char*)pBits);
 
-	for (size_t i = 0; i < width; ++i)
+	for (int32_t i = 0; i < width; ++i)
 	{
 		p[i] = 0x000000ff;
 		p[i + width] = 0x000000ff;
@@ -657,5 +677,14 @@ Game::~Game()
 	{
 		delete m_pFireImage;
 		m_pFireImage = nullptr;
+	}
+
+	for (size_t i = 0; i < SPRITE_SIZE; ++i)
+	{
+		if (m_pBombSpriteList[i])
+		{
+			delete m_pBombSpriteList[i];
+			m_pBombSpriteList[i] = nullptr;
+		}
 	}
 }

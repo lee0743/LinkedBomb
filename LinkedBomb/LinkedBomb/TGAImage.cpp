@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "TGAImage.h"
@@ -130,5 +131,67 @@ bool Write24BitsTGAImage(const char * filename, const char * pixels, const uint1
 
 	fclose(file);
 	free(temp);
+	return true;
+}
+
+struct Rect
+{
+	unsigned int Left;
+	unsigned int Top;
+	unsigned int Right;
+	unsigned int Bottom;
+};
+
+enum
+{
+	PIXEL_SIZE = 4,
+};
+
+bool ExportSpriteListFromTGA(const char* filename, char** ppOutSprite, const size_t numSprite, const size_t spriteSize)
+{
+	assert( filename != nullptr );
+	assert( ppOutSprite != nullptr );
+
+	FILE* file = nullptr;
+	if ( fopen_s( &file, filename, "rb" ) != 0 )
+	{
+		ppOutSprite = nullptr;
+		return false;
+	}
+
+	TGAHeader header;
+	fread( &header, sizeof( TGAHeader ), 1, file );
+
+	const size_t TOTAL_WIDTH = spriteSize * numSprite;
+	const size_t TEMP_SIZE = TOTAL_WIDTH * PIXEL_SIZE * spriteSize;
+
+	char* pTemp = ( char* )malloc( TEMP_SIZE * sizeof( char ) );
+	fread( pTemp, TEMP_SIZE, 1, file );
+
+	Rect imgBound = { 0, 0, (unsigned int)spriteSize, (unsigned int)spriteSize };
+
+	for ( size_t i = 0; i < numSprite; ++i )
+	{
+		ppOutSprite[ i ] = ( char* )malloc( spriteSize * spriteSize * PIXEL_SIZE );
+		char* srcPtr = pTemp + spriteSize * i * PIXEL_SIZE;
+		char* destPtr = ppOutSprite[ i ];
+
+		for (size_t y = imgBound.Top; y < imgBound.Bottom; ++y)
+		{
+			for (size_t x = imgBound.Left; x < imgBound.Right; ++x)
+			{
+				*( int* )destPtr = *( int* )srcPtr;
+
+				destPtr += PIXEL_SIZE;
+				srcPtr += PIXEL_SIZE;
+			}
+
+			srcPtr += TOTAL_WIDTH * PIXEL_SIZE;
+			srcPtr -= spriteSize * PIXEL_SIZE;
+		}
+	}
+
+	free( pTemp );
+	fclose( file );
 	return true;
 }

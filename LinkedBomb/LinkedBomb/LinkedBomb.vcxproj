@@ -162,7 +162,7 @@
     <ClInclude Include="Game.h" />
     <ClInclude Include="GameDef.h" />
     <ClInclude Include="LinkedBomb.h" />
-    <ClInclude Include="PixelUtil.h" />
+    <ClInclude Include="ImgRotation.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="targetver.h" />
     <ClInclude Include="TGAImage.h" />

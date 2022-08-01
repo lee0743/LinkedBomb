@@ -42,7 +42,10 @@ private:
 		FIRE_END_Y = 640,
 
 		BOMB_EXPLODE_INTERVAL = 700,
-		FIRE_MOVE_INTERVAL = 500
+		FIRE_MOVE_INTERVAL = 500,
+
+		NUM_SPRITE = 44,
+		SPRITE_SIZE = 86
 	};
 
 	DDraw* m_pDDraw;
@@ -52,6 +55,8 @@ private:
 	TGAImage* m_pFocusImage;
 	TGAImage* m_pBombMapImage;
 	TGAImage* m_pFireImage;
+
+	char* m_pBombSpriteList[NUM_SPRITE];
 
 	DynamicObject m_fireObj;
 

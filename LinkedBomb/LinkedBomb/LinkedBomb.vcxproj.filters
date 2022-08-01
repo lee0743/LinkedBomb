@@ -60,7 +60,7 @@
     <ClInclude Include="DynamicObject.h">
       <Filter>소스 파일\Game</Filter>
     </ClInclude>
-    <ClInclude Include="PixelUtil.h">
+    <ClInclude Include="ImgRotation.h">
       <Filter>소스 파일\Util</Filter>
     </ClInclude>
   </ItemGroup>

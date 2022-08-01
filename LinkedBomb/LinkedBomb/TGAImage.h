@@ -38,3 +38,4 @@ private:
 };
 
 bool Write24BitsTGAImage(const char * filename, const char * pixels, const uint16_t width, const uint16_t height);
+bool ExportSpriteListFromTGA(const char* filename, char** ppOutSprite, const size_t numSprite, const size_t spriteSize);
