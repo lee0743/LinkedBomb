@@ -157,7 +157,7 @@ void Game::DrawScene()
 		
 		xPos = 0;
 		yPos = 0;
-#if 0
+#if 1
 		for (int32_t i = 0; i < NUM_SPRITE; ++i)
 		{
 			uint32_t colorKey = (uint32_t)(((uint32_t*)m_pBombSpriteList)[ i ]);

@@ -145,6 +145,7 @@ struct Rect
 enum
 {
 	PIXEL_SIZE = 4,
+	RGB_SIZE = 3
 };
 
 bool ExportSpriteListFromTGA(const char* filename, char** ppOutSprite, const size_t numSprite, const size_t spriteSize)
@@ -163,7 +164,7 @@ bool ExportSpriteListFromTGA(const char* filename, char** ppOutSprite, const siz
 	fread( &header, sizeof( TGAHeader ), 1, file );
 
 	const size_t TOTAL_WIDTH = spriteSize * numSprite;
-	const size_t TEMP_SIZE = TOTAL_WIDTH * PIXEL_SIZE * spriteSize;
+	const size_t TEMP_SIZE = TOTAL_WIDTH * RGB_SIZE * spriteSize;
 
 	char* pTemp = ( char* )malloc( TEMP_SIZE * sizeof( char ) );
 	fread( pTemp, TEMP_SIZE, 1, file );
@@ -173,21 +174,21 @@ bool ExportSpriteListFromTGA(const char* filename, char** ppOutSprite, const siz
 	for ( size_t i = 0; i < numSprite; ++i )
 	{
 		ppOutSprite[ i ] = ( char* )malloc( spriteSize * spriteSize * PIXEL_SIZE );
-		char* srcPtr = pTemp + spriteSize * i * PIXEL_SIZE;
+		char* srcPtr = pTemp + spriteSize * i * RGB_SIZE;
 		char* destPtr = ppOutSprite[ i ];
 
 		for (size_t y = imgBound.Top; y < imgBound.Bottom; ++y)
 		{
 			for (size_t x = imgBound.Left; x < imgBound.Right; ++x)
 			{
-				*( int* )destPtr = *( int* )srcPtr;
-
-				destPtr += PIXEL_SIZE;
-				srcPtr += PIXEL_SIZE;
+				*destPtr++ = *srcPtr++;
+				*destPtr++ = *srcPtr++;
+				*destPtr++ = *srcPtr++;
+				*destPtr++ = (char)255;
 			}
 
-			srcPtr += TOTAL_WIDTH * PIXEL_SIZE;
-			srcPtr -= spriteSize * PIXEL_SIZE;
+			srcPtr += TOTAL_WIDTH * RGB_SIZE;
+			srcPtr -= spriteSize * RGB_SIZE;
 		}
 	}
 
