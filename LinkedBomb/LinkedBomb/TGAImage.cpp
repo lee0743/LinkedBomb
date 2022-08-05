@@ -142,16 +142,13 @@ struct Rect
 	unsigned int Bottom;
 };
 
-enum
-{
-	PIXEL_SIZE = 4,
-	RGB_SIZE = 3
-};
-
 bool ExportSpriteListFromTGA(const char* filename, char** ppOutSprite, const size_t numSprite, const size_t spriteSize)
 {
 	assert( filename != nullptr );
 	assert( ppOutSprite != nullptr );
+	
+	const size_t PIXEL_SIZE = 4;
+	const size_t RGB_SIZE = 3;
 
 	FILE* file = nullptr;
 	if ( fopen_s( &file, filename, "rb" ) != 0 )

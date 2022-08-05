@@ -155,6 +155,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="Animation.h" />
     <ClInclude Include="DDraw.h" />
     <ClInclude Include="DynamicObject.h" />
     <ClInclude Include="FPS.h" />

@@ -33,11 +33,11 @@ Game::Game()
 	, m_score( 0 )
 	, m_comboCount( 0 )
 	, m_gameStatus(eGameStatus::Default)
+	, m_pBombImage{ 0, }
+	, m_fpsString{ 0, }
+	, m_pBombSpriteList{ 0, }
 {
-	memset( m_pBombImage, 0, 4 );
 	memset( m_pBombs, 0, sizeof( m_pBombs ) );
-	memset( m_fpsString, 0, 64 );
-	memset( m_pBombSpriteList, 0, NUM_SPRITE );
 }
 
 bool Game::Initialize(HWND hwnd)
@@ -679,7 +679,7 @@ Game::~Game()
 		m_pFireImage = nullptr;
 	}
 
-	for (size_t i = 0; i < SPRITE_SIZE; ++i)
+	for (size_t i = 0; i < NUM_SPRITE; ++i)
 	{
 		if (m_pBombSpriteList[i])
 		{
