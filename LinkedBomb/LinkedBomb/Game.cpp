@@ -5,8 +5,10 @@
 
 #include "Game.h"
 #include "FPS.h"
+#include "Animation.h"
 
 Game* g_pGame = nullptr;
+Animation* s_pAnimation = nullptr;
 
 Game::Game()
 	: m_pDDraw( nullptr )
@@ -35,7 +37,7 @@ Game::Game()
 	, m_gameStatus(eGameStatus::Default)
 	, m_pBombImage{ 0, }
 	, m_fpsString{ 0, }
-	, m_pBombSpriteList{ 0, }
+	, m_ppBombSpriteList{ 0, }
 {
 	memset( m_pBombs, 0, sizeof( m_pBombs ) );
 }
@@ -103,10 +105,18 @@ bool Game::Initialize(HWND hwnd)
 		}
 	}
 
-	if (!ExportSpriteListFromTGA("assets/bombSprite.tga", m_pBombSpriteList, NUM_SPRITE, SPRITE_SIZE))
+	if (!ExportSpriteListFromTGA("assets/bombSprite.tga", m_ppBombSpriteList, NUM_SPRITE, SPRITE_SIZE))
 	{
 		assert(false && "cannot find bombSprite image file");
 	}
+
+	char** ppBombSpriteList = new char*[NUM_SPRITE];
+	if (!ExportSpriteListFromTGA("assets/bombSprite.tga", ppBombSpriteList, NUM_SPRITE, SPRITE_SIZE))
+	{
+		assert(false && "cannot find bombSprite image file");
+	}
+	
+	s_pAnimation = new Animation((const char**)ppBombSpriteList, (const size_t)SPRITE_SIZE, (const size_t)NUM_SPRITE, 32);
 
 	m_fireObj.Create( FIRE_START_X, FIRE_START_Y, m_pFireImage );
 
@@ -123,6 +133,7 @@ void Game::Update()
 	updateFire();
 	updateBombDirection();
 	updateBombPosition();
+	s_pAnimation->Play();
 }
 
 void Game::DrawScene()
@@ -136,13 +147,15 @@ void Game::DrawScene()
 		
 		DrawDynamicObj(m_fireObj.GetX(), m_fireObj.GetY(), &m_fireObj);
 
-		int32_t xPos = BOMB_MAP_X - 11;
 		int32_t yPos = BOMB_MAP_Y - 11;
 		
 		for (int32_t row = 0; row < ROW_BOMB_NUM; ++row)
 		{
+			int32_t xPos = BOMB_MAP_X - 11;
+
 			for (int32_t col = 0; col < COL_BOMB_NUM; ++col)
 			{
+
 				if (m_pBombs[row][col].Exist)
 				{
 					eDirection direction = m_pBombs[row][col].Direction;
@@ -155,19 +168,16 @@ void Game::DrawScene()
 			yPos += BOMB_IMAGE_SIZE;
 		}
 		
-		xPos = 0;
-		yPos = 0;
-#if 1
+#if 0
 		for (int32_t i = 0; i < NUM_SPRITE; ++i)
 		{
-			uint32_t colorKey = (uint32_t)(((uint32_t*)m_pBombSpriteList)[ i ]);
-			m_pDDraw->DrawBitmapWithColorKey(xPos, yPos, SPRITE_SIZE, SPRITE_SIZE, m_pBombSpriteList[ i ], colorKey );
+			uint32_t colorKey = (uint32_t)(((uint32_t*)m_ppBombSpriteList)[ i ]);
+			m_pDDraw->DrawBitmapWithColorKey(xPos, yPos, SPRITE_SIZE, SPRITE_SIZE, m_ppBombSpriteList[ i ], colorKey );
 
 			yPos += SPRITE_SIZE;
 		}
 #else
-		m_pDDraw->DrawBitmapWithColorKey(xPos, yPos, SPRITE_SIZE, SPRITE_SIZE, m_pBombSpriteList[0], 0x00000000);
-
+		m_pDDraw->DrawBitmapWithColorKey(50, 50, SPRITE_SIZE, SPRITE_SIZE, s_pAnimation->GetCurrentImage(), 0xffff00ff);
 #endif
 		drawLine();
 	}
@@ -354,6 +364,8 @@ void Game::updateBombDirection()
 	{
 		return;
 	}
+
+	s_pAnimation->Reset();
 
 	if ( m_pBombs[ m_focusedY ][ m_focusedX ].Exist )
 	{
@@ -681,10 +693,10 @@ Game::~Game()
 
 	for (size_t i = 0; i < NUM_SPRITE; ++i)
 	{
-		if (m_pBombSpriteList[i])
+		if (m_ppBombSpriteList[i])
 		{
-			delete m_pBombSpriteList[i];
-			m_pBombSpriteList[i] = nullptr;
+			delete m_ppBombSpriteList[i];
+			m_ppBombSpriteList[i] = nullptr;
 		}
 	}
 }

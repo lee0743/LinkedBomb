@@ -163,14 +163,14 @@ bool ExportSpriteListFromTGA(const char* filename, char** ppOutSprite, const siz
 	const size_t TOTAL_WIDTH = spriteSize * numSprite;
 	const size_t TEMP_SIZE = TOTAL_WIDTH * RGB_SIZE * spriteSize;
 
-	char* pTemp = ( char* )malloc( TEMP_SIZE * sizeof( char ) );
+	char* pTemp = new char[TEMP_SIZE];
 	fread( pTemp, TEMP_SIZE, 1, file );
 
 	Rect imgBound = { 0, 0, (unsigned int)spriteSize, (unsigned int)spriteSize };
 
 	for ( size_t i = 0; i < numSprite; ++i )
 	{
-		ppOutSprite[ i ] = ( char* )malloc( spriteSize * spriteSize * PIXEL_SIZE );
+		ppOutSprite[i] = new char[spriteSize * spriteSize * PIXEL_SIZE];
 		char* srcPtr = pTemp + spriteSize * i * RGB_SIZE;
 		char* destPtr = ppOutSprite[ i ];
 
@@ -189,7 +189,7 @@ bool ExportSpriteListFromTGA(const char* filename, char** ppOutSprite, const siz
 		}
 	}
 
-	free( pTemp );
+	delete pTemp;
 	fclose( file );
 	return true;
 }

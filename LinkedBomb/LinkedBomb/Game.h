@@ -56,7 +56,7 @@ private:
 	TGAImage* m_pBombMapImage;
 	TGAImage* m_pFireImage;
 
-	char* m_pBombSpriteList[NUM_SPRITE];
+	char* m_ppBombSpriteList[NUM_SPRITE];
 
 	DynamicObject m_fireObj;
 
