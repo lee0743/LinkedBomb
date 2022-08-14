@@ -2,61 +2,80 @@
 
 #include <Windows.h>
 
-struct Sprite
-{
-	const char* Image;
-	Sprite* Next;
-};
-
-bool ExportSpriteFromTGA(const char* filename, const Sprite* pSprite);
+extern bool ExportSpriteListFromTGA(const char* filename, char** ppOutSprite, const size_t numSprite, const size_t spriteSize);
 
 class Animation
 {
-public:
-	Animation(Sprite* sprite);
-	~Animation();
-	bool Play();
 private:
-	Sprite* m_pSprite;
-	Sprite* m_pCurSprite;
-	unsigned long long m_prevTick;
-	static const float ms_fps;
+	bool mb_isPlaying = false;
+	char** m_ppSprites;
+	unsigned int m_offset;
+	const unsigned int m_numSprite;
+	const unsigned int m_spriteSize;
+	const unsigned int m_fps; 
+public:
+	Animation(char** ppSprites, const unsigned int numSprite, const unsigned int spriteSize, const unsigned int fps);
+	~Animation();
+	void Play();
+	void Update();
+	const char* GetCurrentSprite();
 };
 
-const float Animation::ms_fps = 41.6;
-
-Animation::Animation(Sprite* pSprite)
-	: m_pSprite( pSprite )
-	, m_pCurSprite( pSprite )
-	, m_prevTick( (unsigned long long)-1 )
-{
-}
+Animation::Animation(char** ppSprite, const unsigned int numSprite, const unsigned int spriteSize, const unsigned int fps)
+	: m_ppSprites(ppSprite)
+	, m_numSprite(numSprite)
+	, m_spriteSize(spriteSize)
+	, m_fps(fps)
+	, m_offset(0)
+{}
 
 Animation::~Animation()
 {
-	asldfjasdfjaskjdfklda
+	unsigned int count = m_numSprite;
+	char** pp = m_ppSprites;
+
+	while (count-- != 0) {
+		delete[] (*pp);
+	}
+
+	delete[] m_ppSprites;
 }
 
-bool Animation::Play()
+void Animation::Play()
 {
-	if (m_prevTick == (unsigned long long)-1 )
-	{
-		m_prevTick = GetTickCount64();
-		return true;
-	}
+	mb_isPlaying = true;
+}
 
+const char* Animation::GetCurrentSprite()
+{
+	static unsigned long long prevTick = 0;
+	
+	char* ptr = *(m_ppSprites + m_offset);
 	unsigned long long curTick = GetTickCount64();
-	if ( curTick - m_prevTick < ms_fps )
+	const float MILLI = (float)1 / m_fps * 1000;
+	const float diffTick = (float)(curTick - prevTick);
+
+	if (prevTick == 0)
 	{
-		return true;
+		prevTick = GetTickCount64();
+		goto ret;
 	}
 
-	Sprite* next = m_pCurSprite->Next;
-	if (next == nullptr)
+	if (!mb_isPlaying || diffTick < MILLI)
 	{
-		return false;
+		goto ret;
+	}
+	prevTick = curTick;
+
+	if (m_offset == (m_numSprite / 4))
+	{
+		m_ppSprites = m_ppSprites + m_offset;
+		m_offset = 0;
+		mb_isPlaying = false;
 	}
 
-	m_pCurSprite = next;
-	return true;
+	m_offset++;
+
+ret:
+	return ptr;
 }
