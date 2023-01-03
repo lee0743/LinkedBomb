@@ -7,8 +7,8 @@ class DynamicObject
 {
 public:
 	DynamicObject();
-	bool Create(int32_t x, int32_t y, const TGAImage* pImage);
-	bool Create(int32_t x, int32_t y, const TGAImage* pImage, uint32_t m_colorKey);
+	void Create(int32_t x, int32_t y, const TGAImage* pImage);
+	void Create(int32_t x, int32_t y, const TGAImage* pImage, uint32_t m_colorKey);
 
 	inline int32_t GetX() const;
 	inline void SetX(int32_t x);

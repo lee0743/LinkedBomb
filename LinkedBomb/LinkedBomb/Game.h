@@ -56,7 +56,7 @@ private:
 	TGAImage* m_pBombMapImage;
 	TGAImage* m_pFireImage;
 
-	DynamicObject m_fireObj;
+	DynamicObject* m_pFire;
 
 	Bomb m_pBombs[ROW_BOMB_NUM][COL_BOMB_NUM];
 
@@ -82,7 +82,7 @@ private:
 
 	uint64_t m_oldTick;
 	uint64_t m_explodeTick;
-	uint64_t m_fireMoveTick;
+	uint64_t m_fireLastMovedTick;
 	uint64_t m_curTick;
 
 	bool m_bKeepBombFalling;

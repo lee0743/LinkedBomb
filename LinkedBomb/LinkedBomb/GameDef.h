@@ -19,7 +19,7 @@ const int32_t FIRE_START_Y = 64;
 
 enum class eGameStatus
 {
-	Default,
+	Suspending,
 	Exploding,
 	Falling,
 	Scrolling,

@@ -8,12 +8,12 @@ DynamicObject::DynamicObject()
 
 }
 
-bool DynamicObject::Create(int32_t x, int32_t y, const TGAImage * pImage)
+void DynamicObject::Create(int32_t x, int32_t y, const TGAImage * pImage)
 {
 	return Create(x, y, pImage, pImage->GetPixel(0, 0));
 }
 
-bool DynamicObject::Create(int32_t x, int32_t y, const TGAImage * pImage, uint32_t m_colorKey)
+void DynamicObject::Create(int32_t x, int32_t y, const TGAImage * pImage, uint32_t m_colorKey)
 {
 #ifndef _DEBUG
 	if (pImage)
@@ -27,6 +27,4 @@ bool DynamicObject::Create(int32_t x, int32_t y, const TGAImage * pImage, uint32
 	m_y = y;
 	m_pImage = pImage;
 	m_colorKey = pImage->GetPixel(0, 0);
-
-	return true;
 }

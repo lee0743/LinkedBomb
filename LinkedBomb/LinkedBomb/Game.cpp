@@ -33,15 +33,16 @@ Game::Game()
 	, m_KeyPressed_Down( false )
 	, m_KeyPressed_Space( false )
 	, m_explodeTick( 0 )
-	, m_fireMoveTick( 0 )
+	, m_fireLastMovedTick( 0 )
 	, m_bKeepBombFalling( false )
 	, m_bScrollBoard( false )
 	, m_gameOver( false )
 	, m_score( 0 )
 	, m_comboCount( 0 )
-	, m_gameStatus(eGameStatus::Default)
+	, m_gameStatus(eGameStatus::Suspending)
 	, m_pBombImage{ 0, }
 	, m_fpsString{ 0, }
+	, m_pFire(nullptr)
 {
 	memset( m_pBombs, 0, sizeof( m_pBombs ) );
 }
@@ -109,7 +110,9 @@ bool Game::Initialize(HWND hwnd)
 			m_pBombs[row][col].Direction = eDirection::DOWN;
 		}
 	}
-	m_fireObj.Create( FIRE_START_X, FIRE_START_Y, m_pFireImage );
+
+	m_pFire = new DynamicObject;
+	m_pFire->Create( FIRE_START_X, FIRE_START_Y, m_pFireImage );
 
 	if (!ExportSpriteListFromTGA("assets/bombSprite.tga", s_ppSpriteList, SPRITE_COUNT, SIZE_OF_SPRITE))
 	{
@@ -151,7 +154,7 @@ void Game::DrawScene()
 		m_pDDraw->DrawBitmap(BOMB_MAP_X, BOMB_MAP_Y, m_pBombMapImage->GetWidth(), m_pBombMapImage->GetHeight(), m_pBombMapImage->GetImage());
 		m_pDDraw->DrawBitmapWithColorKey(FOCUS_START_X + m_focusedX * BOMB_IMAGE_SIZE, FOCUS_START_Y + m_focusedY * BOMB_IMAGE_SIZE, m_pFocusImage->GetWidth(), m_pFocusImage->GetHeight(), m_pFocusImage->GetImage(), m_pFocusImage->GetPixel(30, 30));
 		
-		DrawDynamicObj(m_fireObj.GetX(), m_fireObj.GetY(), &m_fireObj);
+		DrawDynamicObj(m_pFire->GetX(), m_pFire->GetY(), m_pFire);
 
 		int32_t yPos = BOMB_MAP_Y - 11;
 		
@@ -435,7 +438,7 @@ void Game::updateBombPosition()
 {
 	switch (m_gameStatus)
 	{
-	case eGameStatus::Default:
+	case eGameStatus::Suspending:
 	{
 		return;
 	}
@@ -556,13 +559,13 @@ void Game::updateBombPosition()
 
 		if (bStopBombFalling)
 		{
-			m_gameStatus = eGameStatus::Default;
+			m_gameStatus = eGameStatus::Suspending;
 		}
 		return;
 	}
 	case eGameStatus::Scrolling:
 	{
-		m_gameStatus = eGameStatus::Default;
+		m_gameStatus = eGameStatus::Suspending;
 		for (size_t row = 1; row < ROW_BOMB_NUM; ++row)
 		{
 			for (size_t col = 0; col < COL_BOMB_NUM; ++col)
@@ -598,16 +601,16 @@ void Game::updateBombPosition()
 
 void Game::updateFire()
 {
-	uint64_t elaspedFireMoveTick = m_curTick - m_fireMoveTick;
+	uint64_t elaspedFireMovedTick = m_curTick - m_fireLastMovedTick;
 
-	if (elaspedFireMoveTick < 500 || m_gameStatus != eGameStatus::Default)
+	if (elaspedFireMovedTick < 500 || m_gameStatus != eGameStatus::Suspending)
 	{
 		return;
 	}
 
-	m_fireMoveTick = m_curTick;
+	m_fireLastMovedTick = m_curTick;
 	
-	int32_t fireY = m_fireObj.GetY();
+	int32_t fireY = m_pFire->GetY();
 
 	fireY += 64;
 	
@@ -615,7 +618,7 @@ void Game::updateFire()
 	{
 		fireY = FIRE_START_Y;
 		m_gameStatus = eGameStatus::Scrolling;
-		m_fireObj.SetY(fireY);
+		m_pFire->SetY(fireY);
 		return;
 	}
 
@@ -630,7 +633,7 @@ void Game::updateFire()
 		}
 	}
 	
-	m_fireObj.SetY(fireY);
+	m_pFire->SetY(fireY);
 }
 
 void Game::drawLine()
@@ -696,5 +699,11 @@ Game::~Game()
 	{
 		delete m_pFireImage;
 		m_pFireImage = nullptr;
+	}
+
+	if (m_pFire)
+	{
+		delete m_pFire;
+		m_pFire = nullptr;
 	}
 }
