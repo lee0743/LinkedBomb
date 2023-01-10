@@ -38,6 +38,7 @@ struct Bomb
 {
 	bool Exist;
 	eDirection Direction;
+	bool IsRotating;
 };
 
 struct Pos

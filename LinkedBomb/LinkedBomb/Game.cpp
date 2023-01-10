@@ -13,8 +13,6 @@ const unsigned int SPRITE_COUNT = 44;
 const unsigned int SIZE_OF_SPRITE = 86;
 char* s_ppSpriteList[SPRITE_COUNT] = { 0, };
 
-Animation* s_animation[ROW_BOMB_NUM][COL_BOMB_NUM];
-
 Game::Game()
 	: m_pDDraw( nullptr )
 	, m_pBackgroundImage( nullptr )
@@ -108,27 +106,12 @@ bool Game::Initialize(HWND hwnd)
 			}
 			// m_pBombs[ row ][ col ].Direction = (eDirection)( rand() % 4 );
 			m_pBombs[row][col].Direction = eDirection::DOWN;
+			m_pBombs[row][col].IsRotating = false;
 		}
 	}
 
 	m_pFire = new DynamicObject;
 	m_pFire->Create( FIRE_START_X, FIRE_START_Y, m_pFireImage );
-
-	if (!ExportSpriteListFromTGA("assets/bombSprite.tga", s_ppSpriteList, SPRITE_COUNT, SIZE_OF_SPRITE))
-	{
-		assert(false && "cannot bombSprite sprite file");
-		return false;
-	} 
-	else 
-	{
-		for (size_t y = 0; y < ROW_BOMB_NUM; ++y)
-		{
-			for (size_t x = 0; x < COL_BOMB_NUM; ++x)
-			{
-				s_animation[y][x] = new Animation(s_ppSpriteList, SPRITE_COUNT, SIZE_OF_SPRITE, 24);
-			}
-		}
-	}
 
 	InitializeFPS();
 
@@ -164,12 +147,19 @@ void Game::DrawScene()
 
 			for (int32_t col = 0; col < COL_BOMB_NUM; ++col)
 			{
-
-				if (m_pBombs[row][col].Exist)
+				if (!m_pBombs[row][col].Exist)
 				{
-					eDirection direction = m_pBombs[row][col].Direction;
-					// m_pDDraw->DrawBitmapWithColorKey(xPos, yPos, 86, 86, m_pBombImage[(int32_t)direction]->GetImage(), m_pBombImage[0]->GetPixel(0, 0));
-					m_pDDraw->DrawBitmapWithColorKey(xPos, yPos, 86, 86, s_animation[row][col]->GetCurrentSprite(), m_pBombImage[0]->GetPixel(0, 0));
+					continue;
+				}
+
+				Bomb* pBomb = &m_pBombs[row][col];
+				if (pBomb->IsRotating)
+				{
+					// FIXME LATER
+				}
+				else
+				{
+					m_pDDraw->DrawBitmapWithColorKey(xPos, yPos, 86, 86, m_pBombImage[(int32_t)pBomb->Direction]->GetImage(), m_pBombImage[0]->GetPixel(0, 0));
 				}
 
 				xPos += BOMB_IMAGE_SIZE;
@@ -374,11 +364,8 @@ void Game::updateBombDirection()
 		return;
 	}
 
-
 	if ( m_pBombs[ m_focusedY ][ m_focusedX ].Exist )
 	{
-		s_animation[ m_focusedY ][ m_focusedX ]->Play();
-		
 		eDirection* pDirection = &m_pBombs[ m_focusedY ][ m_focusedX ].Direction;
 		switch ( *pDirection )
 		{
@@ -623,7 +610,7 @@ void Game::updateFire()
 	}
 
 	int32_t distanceFireMoved = fireY - FIRE_START_Y;
-	if (!m_shouldExplodeBomb && distanceFireMoved % 64 == 0)
+	if (!m_shouldExplodeBomb && (distanceFireMoved % 64) == 0)
 	{
 		int32_t rowToCheckFired = distanceFireMoved / 64;
 		if (m_pBombs[rowToCheckFired][COL_BOMB_NUM - 1].Exist && m_pBombs[rowToCheckFired][COL_BOMB_NUM - 1].Direction == eDirection::RIGHT && rowToCheckFired != ROW_BOMB_NUM - 1)

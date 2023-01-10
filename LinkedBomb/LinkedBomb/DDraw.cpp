@@ -4,6 +4,8 @@
 
 #include "DDraw.h"
 
+static void getClippedArea(int32_t* pX, int32_t* pY, int32_t* pWidth, int32_t* pHeight, uint32_t screenWidth, uint32_t screenHeight, const char* src);
+
 DDraw::DDraw()
 	: m_pDD(nullptr)
 	, m_pDD7(nullptr)
@@ -234,8 +236,8 @@ bool DDraw::DrawBitmap(int32_t x, int32_t y, int32_t width, int32_t height, cons
 
 		src += abs((int32_t)width - (int32_t)clipedWidth) * 4;
 
-		dest += m_lockedBackBufferPitch;
 		dest -= clipedWidth * 4;
+		dest += m_lockedBackBufferPitch;
 	}
 
 	return true;
@@ -243,7 +245,6 @@ bool DDraw::DrawBitmap(int32_t x, int32_t y, int32_t width, int32_t height, cons
 
 bool DDraw::DrawBitmapWithColorKey(int32_t x, int32_t y, int32_t width, int32_t height, const char* pBits, uint32_t colorKey)
 {
-	const char* src = pBits;
 
 	if (x > (int32_t)m_width || x + (int32_t)width < 0)
 	{
@@ -255,38 +256,16 @@ bool DDraw::DrawBitmapWithColorKey(int32_t x, int32_t y, int32_t width, int32_t 
 		return false;
 	}
 
-	uint32_t clipedWidth = width;
-	uint32_t clipedHeight = height;
-
-	if (x < 0)
-	{
-		clipedWidth = x + (int32_t)width;
-		src -= x * 4;
-		x = 0;
-	}
-
-	if (y < 0)
-	{
-		clipedHeight = y + (int32_t)height;
-		src -= (y * width * 4);
-		y = 0;
-	}
-
-	if (x + width > (int32_t)m_width)
-	{
-		clipedWidth = m_width - x;
-	}
-
-	if (y + height > (int32_t)m_height)
-	{
-		clipedHeight = m_height - y;
-	}
+	uint32_t clippedWidth = width;
+	uint32_t clippedHeight = height;
+	const char* src = pBits;
+	getClippedArea(&x, &y, (int32_t*)&clippedWidth, (int32_t*)&clippedHeight, m_width, m_height, src);
 
 	char* dest = m_pLockedBackBuffer + y * m_lockedBackBufferPitch + x * 4;
 
-	for (size_t row = 0; row < clipedHeight; ++row)
+	for (size_t row = 0; row < clippedHeight; ++row)
 	{
-		for (size_t col = 0; col < clipedWidth; ++col)
+		for (size_t col = 0; col < clippedWidth; ++col)
 		{
 			if (colorKey != *(uint32_t*)src)
 			{
@@ -296,10 +275,10 @@ bool DDraw::DrawBitmapWithColorKey(int32_t x, int32_t y, int32_t width, int32_t 
 			dest += 4;
 		}
 
-		src += abs((int32_t)width - (int32_t)clipedWidth) * 4;
+		src += abs((int32_t)width - (int32_t)clippedWidth) * 4;
 
 		dest += m_lockedBackBufferPitch;
-		dest -= clipedWidth * 4;
+		dest -= clippedWidth * 4;
 	}
 
 	return true;
@@ -316,4 +295,38 @@ HDC DDraw::GetDC()
 void DDraw::ReleaseDC(HDC hdc)
 {
 	m_pDDBack->ReleaseDC(hdc);
+}
+
+static void getClippedArea(int32_t* pX, int32_t* pY, int32_t* pWidth, int32_t* pHeight, uint32_t screenWidth, uint32_t screenHeight, const char* src)
+{
+	int32_t clippedWidth = *pWidth;
+	int32_t clippedHeight = *pHeight;
+
+	int32_t x = *pX;
+	int32_t y = *pY;
+
+	src -= min(0, x * 4);
+	src -= min(0, y * *pWidth * 4);
+
+	clippedWidth = min(clippedWidth, clippedWidth + x);
+	clippedHeight = min(clippedHeight, clippedHeight + y);
+
+	x = max(0, x);
+	y = max(0, y);
+
+	if (x + clippedWidth > screenWidth)
+	{
+		clippedWidth = screenWidth - x;
+	}
+
+	if (x + clippedHeight > screenHeight)
+	{
+		clippedHeight = screenHeight - y;
+	}
+
+	*pX = x;
+	*pY = y;
+
+	*pWidth = clippedWidth;
+	*pHeight = clippedHeight;
 }

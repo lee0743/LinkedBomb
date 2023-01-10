@@ -20,7 +20,6 @@ WCHAR szWindowClass[MAX_LOADSTRING];            // 기본 창 클래스 이름�
 /* =================================================================================== */
 
 HWND g_hWnd;
-
 bool g_shouldStop = false;
 
 /* =================================================================================== */
@@ -56,7 +55,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
 	::SetMenu(g_hWnd, NULL);
 
-	MSG msg;
+	MSG msg = { 0, };
 
 	g_pGame = new Game;
 	g_pGame->Initialize(g_hWnd);
