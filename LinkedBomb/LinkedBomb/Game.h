@@ -44,8 +44,8 @@ private:
 		BOMB_EXPLODE_INTERVAL = 700,
 		FIRE_MOVE_INTERVAL = 500,
 
-		NUM_SPRITE = 44,
-		SPRITE_SIZE = 86
+		IMG_SIZE = 86,
+		NUM_BOMB_SPRITE = 44,
 	};
 
 	DDraw* m_pDDraw;
@@ -93,6 +93,10 @@ private:
 
 	uint32_t m_bombExplodedCount;
 	uint32_t m_comboCount;
+
+	char* m_pBuffer = nullptr;
+	int32_t m_bufWidth = 86;
+	int32_t m_bufHeight = 86;
 };
 
 extern Game* g_pGame;

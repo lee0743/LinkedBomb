@@ -172,9 +172,9 @@ void DDraw::DrawRect(int32_t x, int32_t y, int32_t width, int32_t height, uint32
 	int32_t startY = max(0, y);
 	int32_t endY = min(y + height, (int32_t)m_height);
 
-	for (size_t row = startY; row < endY; ++row)
+	for (int32_t row = startY; row < endY; ++row)
 	{
-		for (size_t col = startX; col < endX; ++col)
+		for (int32_t col = startX; col < endX; ++col)
 		{
 			uint32_t* pDest = (uint32_t*)(m_pLockedBackBuffer + col * 4 + row * m_lockedBackBufferPitch);
 			*pDest = color;
@@ -314,12 +314,12 @@ static void getClippedArea(int32_t* pX, int32_t* pY, int32_t* pWidth, int32_t* p
 	x = max(0, x);
 	y = max(0, y);
 
-	if (x + clippedWidth > screenWidth)
+	if (x + clippedWidth > (int32_t)screenWidth)
 	{
 		clippedWidth = screenWidth - x;
 	}
 
-	if (x + clippedHeight > screenHeight)
+	if (x + clippedHeight > (int32_t)screenHeight)
 	{
 		clippedHeight = screenHeight - y;
 	}

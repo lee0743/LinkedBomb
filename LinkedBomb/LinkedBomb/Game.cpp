@@ -40,12 +40,12 @@ Game::Game()
 	, m_gameStatus(eGameStatus::Suspending)
 	, m_pBombImage{ 0, }
 	, m_fpsString{ 0, }
-	, m_pFire(nullptr)
+	, m_pFire( nullptr )
 {
 	memset( m_pBombs, 0, sizeof( m_pBombs ) );
 }
 
-bool Game::Initialize(HWND hwnd)
+bool Game::Initialize( HWND hwnd )
 {
 	srand( ( unsigned int )GetTickCount64() );
 
@@ -62,7 +62,7 @@ bool Game::Initialize(HWND hwnd)
 	const size_t numFile = 4;
 	const char* fileName[ numFile ] = { "bombRight", "bombDown", "bombLeft", "bombUP" };
 
-	for ( size_t i = 0; i < numFile; ++i )
+	for (size_t i = 0; i < numFile; ++i)
 	{
 		char fileFullName[ 64 ];
 		sprintf_s( fileFullName, 64, "assets/%s.tga", fileName[ i ] );
@@ -96,17 +96,17 @@ bool Game::Initialize(HWND hwnd)
 		return false;
 	}
 
-	for ( size_t row = 0; row < ROW_BOMB_NUM; ++row )
+	for (size_t row = 0; row < ROW_BOMB_NUM; ++row)
 	{
-		for ( size_t col = 0; col < COL_BOMB_NUM; ++col )
+		for (size_t col = 0; col < COL_BOMB_NUM; ++col)
 		{
-			if ( row >= 6 )
+			if (row >= 6)
 			{
 				m_pBombs[ row ][ col ].Exist = true;
 			}
 			// m_pBombs[ row ][ col ].Direction = (eDirection)( rand() % 4 );
-			m_pBombs[row][col].Direction = eDirection::DOWN;
-			m_pBombs[row][col].IsRotating = false;
+			m_pBombs[ row ][ col ].Direction = eDirection::DOWN;
+			m_pBombs[ row ][ col ].IsRotating = false;
 		}
 	}
 
@@ -114,6 +114,53 @@ bool Game::Initialize(HWND hwnd)
 	m_pFire->Create( FIRE_START_X, FIRE_START_Y, m_pFireImage );
 
 	InitializeFPS();
+
+	FILE* file = nullptr;
+	fopen_s( &file, "assets/bombBatch.tga", "r" );
+
+	if (!file)
+	{
+		assert( false );
+		return false;
+	}
+
+	TGAHeader header;
+	fread( &header, sizeof( TGAHeader ), 1, file );
+
+	uint32_t batchWidth = header.Width;
+	uint32_t batchHeight = header.Height;
+
+	const int32_t TMP_SIZE = header.Width * header.Height * 3;
+	char* pTemp = ( char* )malloc( TMP_SIZE );
+	fread( pTemp, TMP_SIZE, 1, file );
+
+	const int32_t IMG_SIZE = 86;
+
+	char* m_pBuffer = new char[ header.Width * header.Height * 4 ];
+
+	const char* pSrcEntry = m_pBuffer + batchWidth * 3 * ( header.Height - 1 );
+	char* pDest = m_pBuffer;
+
+	for (int offset = 0; offset < NUM_BOMB_SPRITE; ++offset)
+	{
+		const char* pSrc = pSrcEntry + ( IMG_SIZE * 3 * offset );
+
+		for (int y = 0; y < IMG_SIZE; ++y)
+		{
+			for (int x = 0; x < IMG_SIZE; ++x)
+			{
+				*pDest++ = *pSrc++;
+				*pDest++ = *pSrc++;
+				*pDest++ = *pSrc++;
+				*pDest++ = ( char )255;
+			}
+
+			pSrc -= ( IMG_SIZE * 3 );
+			pSrc -= ( batchWidth * 3 );
+		}
+	}
+	
+	fclose( file );
 
 	return true;
 }
@@ -167,17 +214,10 @@ void Game::DrawScene()
 
 			yPos += BOMB_IMAGE_SIZE;
 		}
-		
-#if 0
-		for (int32_t i = 0; i < NUM_SPRITE; ++i)
-		{
-			uint32_t colorKey = (uint32_t)(((uint32_t*)m_ppBombSpriteList)[ i ]);
-			m_pDDraw->DrawBitmapWithColorKey(xPos, yPos, SPRITE_SIZE, SPRITE_SIZE, m_ppBombSpriteList[ i ], colorKey );
 
-			yPos += SPRITE_SIZE;
-		}
-#else
-#endif
+		int colorKey = m_pBombImage[ 0 ]->GetPixel( 0, 0 );
+		m_pDDraw->DrawBitmapWithColorKey( 0, 0, m_bufWidth, m_bufHeight, m_pBuffer, colorKey );
+		
 		drawLine();
 	}
 	m_pDDraw->UnlockBackBuffer();
