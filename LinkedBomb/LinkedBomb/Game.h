@@ -94,9 +94,8 @@ private:
 	uint32_t m_bombExplodedCount;
 	uint32_t m_comboCount;
 
+	char* m_pBombSprite[NUM_BOMB_SPRITE];
 	char* m_pBuffer = nullptr;
-	int32_t m_bufWidth = 86;
-	int32_t m_bufHeight = 86;
 };
 
 extern Game* g_pGame;

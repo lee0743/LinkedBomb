@@ -9,10 +9,6 @@
 
 Game* g_pGame = nullptr;
 
-const unsigned int SPRITE_COUNT = 44;
-const unsigned int SIZE_OF_SPRITE = 86;
-char* s_ppSpriteList[SPRITE_COUNT] = { 0, };
-
 Game::Game()
 	: m_pDDraw( nullptr )
 	, m_pBackgroundImage( nullptr )
@@ -130,24 +126,26 @@ bool Game::Initialize( HWND hwnd )
 	uint32_t batchWidth = header.Width;
 	uint32_t batchHeight = header.Height;
 
-	const int32_t TMP_SIZE = header.Width * header.Height * 3;
-	char* pTemp = ( char* )malloc( TMP_SIZE );
+	const int32_t TMP_SIZE = batchWidth * batchHeight * 3;
+	char* pTemp = (char* )malloc( TMP_SIZE );
 	fread( pTemp, TMP_SIZE, 1, file );
+
+	fclose(file);
 
 	const int32_t IMG_SIZE = 86;
 
-	char* m_pBuffer = new char[ header.Width * header.Height * 4 ];
+	m_pBuffer = new char[ batchWidth * batchHeight * 4 ];
 
-	const char* pSrcEntry = m_pBuffer + batchWidth * 3 * ( header.Height - 1 );
+	const char* pSrcEntry = pTemp + batchWidth * 3 * ( batchHeight - 1 );
 	char* pDest = m_pBuffer;
 
-	for (int offset = 0; offset < NUM_BOMB_SPRITE; ++offset)
+	for (int32_t offset = 0; offset < NUM_BOMB_SPRITE; ++offset)
 	{
 		const char* pSrc = pSrcEntry + ( IMG_SIZE * 3 * offset );
 
-		for (int y = 0; y < IMG_SIZE; ++y)
+		for (int32_t y = 0; y < IMG_SIZE; ++y)
 		{
-			for (int x = 0; x < IMG_SIZE; ++x)
+			for (int32_t x = 0; x < IMG_SIZE; ++x)
 			{
 				*pDest++ = *pSrc++;
 				*pDest++ = *pSrc++;
@@ -160,8 +158,12 @@ bool Game::Initialize( HWND hwnd )
 		}
 	}
 	
-	fclose( file );
+	for (int32_t i = 0; i < NUM_BOMB_SPRITE; ++i)
+	{
+		m_pBombSprite[i] = m_pBuffer + (IMG_SIZE * IMG_SIZE * 4) * i;
+	}
 
+	free(pTemp);
 	return true;
 }
 
@@ -183,11 +185,11 @@ void Game::DrawScene()
 		m_pDDraw->DrawBitmap(0, 0, m_pBackgroundImage->GetWidth(), m_pBackgroundImage->GetHeight(), m_pBackgroundImage->GetImage());
 		m_pDDraw->DrawBitmap(BOMB_MAP_X, BOMB_MAP_Y, m_pBombMapImage->GetWidth(), m_pBombMapImage->GetHeight(), m_pBombMapImage->GetImage());
 		m_pDDraw->DrawBitmapWithColorKey(FOCUS_START_X + m_focusedX * BOMB_IMAGE_SIZE, FOCUS_START_Y + m_focusedY * BOMB_IMAGE_SIZE, m_pFocusImage->GetWidth(), m_pFocusImage->GetHeight(), m_pFocusImage->GetImage(), m_pFocusImage->GetPixel(30, 30));
-		
+
 		DrawDynamicObj(m_pFire->GetX(), m_pFire->GetY(), m_pFire);
 
 		int32_t yPos = BOMB_MAP_Y - 11;
-		
+
 		for (int32_t row = 0; row < ROW_BOMB_NUM; ++row)
 		{
 			int32_t xPos = BOMB_MAP_X - 11;
@@ -215,9 +217,8 @@ void Game::DrawScene()
 			yPos += BOMB_IMAGE_SIZE;
 		}
 
-		int colorKey = m_pBombImage[ 0 ]->GetPixel( 0, 0 );
-		m_pDDraw->DrawBitmapWithColorKey( 0, 0, m_bufWidth, m_bufHeight, m_pBuffer, colorKey );
-		
+		m_pDDraw->DrawBitmap(0, 0, 86, 86, m_pBombSprite[18]);
+
 		drawLine();
 	}
 	m_pDDraw->UnlockBackBuffer();
@@ -732,5 +733,11 @@ Game::~Game()
 	{
 		delete m_pFire;
 		m_pFire = nullptr;
+	}
+
+	if (m_pBuffer)
+	{
+		delete m_pBuffer;
+		m_pBuffer = nullptr;
 	}
 }
