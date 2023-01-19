@@ -46,6 +46,8 @@ private:
 
 		IMG_SIZE = 86,
 		NUM_BOMB_SPRITE = 44,
+
+		MAX_FRAME_NUM = 11,
 	};
 
 	DDraw* m_pDDraw;
@@ -94,7 +96,10 @@ private:
 	uint32_t m_bombExplodedCount;
 	uint32_t m_comboCount;
 
-	char* m_pBombSprite[NUM_BOMB_SPRITE];
+	char* m_pBombUpSprite[ 11 ];
+	char* m_pBombRightSprite[ 11 ];
+	char* m_pBombDownSprite[ 11 ];
+	char* m_pBombLeftSprite[ 11 ];
 	char* m_pBuffer = nullptr;
 };
 

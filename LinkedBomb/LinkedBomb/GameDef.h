@@ -39,6 +39,10 @@ struct Bomb
 	bool Exist;
 	eDirection Direction;
 	bool IsRotating;
+	uint64_t prevTick;
+	uint32_t FrameNum;
+	uint32_t MaxFrameNum;
+	char** ppSprite;
 };
 
 struct Pos

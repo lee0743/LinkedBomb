@@ -92,25 +92,6 @@ bool Game::Initialize( HWND hwnd )
 		return false;
 	}
 
-	for (size_t row = 0; row < ROW_BOMB_NUM; ++row)
-	{
-		for (size_t col = 0; col < COL_BOMB_NUM; ++col)
-		{
-			if (row >= 6)
-			{
-				m_pBombs[ row ][ col ].Exist = true;
-			}
-			// m_pBombs[ row ][ col ].Direction = (eDirection)( rand() % 4 );
-			m_pBombs[ row ][ col ].Direction = eDirection::DOWN;
-			m_pBombs[ row ][ col ].IsRotating = false;
-		}
-	}
-
-	m_pFire = new DynamicObject;
-	m_pFire->Create( FIRE_START_X, FIRE_START_Y, m_pFireImage );
-
-	InitializeFPS();
-
 	FILE* file = nullptr;
 	fopen_s( &file, "assets/bombBatch.tga", "r" );
 
@@ -127,10 +108,10 @@ bool Game::Initialize( HWND hwnd )
 	uint32_t batchHeight = header.Height;
 
 	const int32_t TMP_SIZE = batchWidth * batchHeight * 3;
-	char* pTemp = (char* )malloc( TMP_SIZE );
+	char* pTemp = (char*)malloc( TMP_SIZE );
 	fread( pTemp, TMP_SIZE, 1, file );
 
-	fclose(file);
+	fclose( file );
 
 	const int32_t IMG_SIZE = 86;
 
@@ -150,20 +131,54 @@ bool Game::Initialize( HWND hwnd )
 				*pDest++ = *pSrc++;
 				*pDest++ = *pSrc++;
 				*pDest++ = *pSrc++;
-				*pDest++ = ( char )255;
+				*pDest++ = (char)255;
 			}
 
 			pSrc -= ( IMG_SIZE * 3 );
 			pSrc -= ( batchWidth * 3 );
 		}
 	}
-	
-	for (int32_t i = 0; i < NUM_BOMB_SPRITE; ++i)
+
+	for (int32_t i = 0; i < 11; ++i)
 	{
-		m_pBombSprite[i] = m_pBuffer + (IMG_SIZE * IMG_SIZE * 4) * i;
+		const int IMG_OFFSET = ( IMG_SIZE * IMG_SIZE * 4 );
+		m_pBombUpSprite[ i ] = m_pBuffer + IMG_OFFSET * i;
+		m_pBombRightSprite[ i ] = m_pBuffer + IMG_OFFSET * ( 11 + i );
+		m_pBombDownSprite[ i ] = m_pBuffer + IMG_OFFSET * ( 11 * 2 + i );
+		m_pBombLeftSprite[ i ] = m_pBuffer + IMG_OFFSET * ( 11 * 3 + i );
 	}
 
-	free(pTemp);
+	free( pTemp );
+
+	const uint64_t TICK = GetTickCount64();
+	for (size_t row = 0; row < ROW_BOMB_NUM; ++row)
+	{
+		for (size_t col = 0; col < COL_BOMB_NUM; ++col)
+		{
+			if (row >= 6)
+			{
+				m_pBombs[ row ][ col ].Exist = true;
+			}
+			else 
+			{
+				m_pBombs[ row ][ col ].Exist = false;
+			}
+
+			m_pBombs[ row ][ col ].Direction = eDirection::DOWN;
+			m_pBombs[ row ][ col ].IsRotating = false;
+			m_pBombs[ row ][ col ].FrameNum = 0;
+			m_pBombs[ row ][ col ].MaxFrameNum = MAX_FRAME_NUM;
+			m_pBombs[ row ][ col ].ppSprite = m_pBombDownSprite;
+			m_pBombs[ row ][ col ].prevTick = TICK;
+		}
+	}
+
+	m_pFire = new DynamicObject;
+	m_pFire->Create( FIRE_START_X, FIRE_START_Y, m_pFireImage );
+
+	InitializeFPS();
+
+	
 	return true;
 }
 
@@ -202,22 +217,13 @@ void Game::DrawScene()
 				}
 
 				Bomb* pBomb = &m_pBombs[row][col];
-				if (pBomb->IsRotating)
-				{
-					// FIXME LATER
-				}
-				else
-				{
-					m_pDDraw->DrawBitmapWithColorKey(xPos, yPos, 86, 86, m_pBombImage[(int32_t)pBomb->Direction]->GetImage(), m_pBombImage[0]->GetPixel(0, 0));
-				}
-
+				m_pDDraw->DrawBitmapWithColorKey( xPos, yPos, 86, 86, pBomb->ppSprite[ pBomb->FrameNum ] , m_pBombImage[ 0 ]->GetPixel( 0, 0 ) );
+		
 				xPos += BOMB_IMAGE_SIZE;
 			}
 
 			yPos += BOMB_IMAGE_SIZE;
 		}
-
-		m_pDDraw->DrawBitmap(0, 0, 86, 86, m_pBombSprite[18]);
 
 		drawLine();
 	}
@@ -400,33 +406,61 @@ void Game::updateFocus()
 
 void Game::updateBombDirection()
 {
-	if ( m_KeyPressed_Space == false )
+	const uint64_t TICK = GetTickCount64();
+	for (int row = 0; row < ROW_BOMB_NUM; ++row)
+	{
+		for (int col = 0; col < COL_BOMB_NUM; ++col)
+		{
+			Bomb* pBomb = &m_pBombs[ row ][ col ];
+
+			if (!pBomb->IsRotating)
+			{
+				continue;
+			}
+
+			if (TICK - pBomb->prevTick < 2000)
+			{
+				continue;
+			}
+
+			pBomb->FrameNum++;
+				
+			if (pBomb->FrameNum == pBomb->MaxFrameNum)
+			{
+				switch (pBomb->Direction)
+				{
+				case eDirection::RIGHT:
+					pBomb->Direction = eDirection::DOWN;
+					pBomb->ppSprite = m_pBombDownSprite;
+					break;
+				case eDirection::DOWN:
+					pBomb->Direction = eDirection::LEFT;
+					pBomb->ppSprite = m_pBombLeftSprite;
+					break;
+				case eDirection::LEFT:
+					pBomb->Direction = eDirection::UP;
+					pBomb->ppSprite = m_pBombUpSprite;
+					break;
+				case eDirection::UP:
+					pBomb->Direction = eDirection::RIGHT;
+					pBomb->ppSprite = m_pBombRightSprite;
+					break;
+				default:
+					assert( false );
+				}
+
+				pBomb->IsRotating = false;
+				pBomb->FrameNum = 0;
+			}
+		}
+	}
+
+	if ( m_KeyPressed_Space == false || !m_pBombs[ m_focusedY ][ m_focusedX ].Exist)
 	{
 		return;
 	}
 
-	if ( m_pBombs[ m_focusedY ][ m_focusedX ].Exist )
-	{
-		eDirection* pDirection = &m_pBombs[ m_focusedY ][ m_focusedX ].Direction;
-		switch ( *pDirection )
-		{
-		case eDirection::RIGHT:
-			*pDirection = eDirection::DOWN;
-			break;
-		case eDirection::DOWN:
-			*pDirection = eDirection::LEFT;
-			break;
-		case eDirection::LEFT:
-			*pDirection = eDirection::UP;
-			break;
-		case eDirection::UP:
-			*pDirection = eDirection::RIGHT;
-			break;
-		default:
-			assert(false);
-		}
-	}
-
+	m_pBombs[ m_focusedY ][ m_focusedX ].IsRotating = true;
 	m_KeyPressed_Space = false;
 }
 
@@ -566,7 +600,7 @@ void Game::updateBombPosition()
 				{
 					bStopBombFalling = false;
 
-					m_pBombs[row + 1][col].Exist = m_pBombs[row][col].Exist;
+					m_pBombs[row + 1][col] = m_pBombs[row][col];
 					m_pBombs[row][col].Exist = false;
 
 					if (m_pBombs[row][col].Direction == eDirection::RIGHT || m_pBombs[row][col].Direction == eDirection::LEFT)
@@ -600,8 +634,7 @@ void Game::updateBombPosition()
 			{
 				if (m_pBombs[row][col].Exist)
 				{
-					m_pBombs[row - 1][col].Exist = m_pBombs[row][col].Exist;
-					m_pBombs[row - 1][col].Direction = m_pBombs[row][col].Direction;
+					m_pBombs[row - 1][col] = m_pBombs[row][col];
 					m_pBombs[row][col].Exist = false;
 				}
 			}
