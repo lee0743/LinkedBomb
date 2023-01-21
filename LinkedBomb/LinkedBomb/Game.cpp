@@ -139,13 +139,14 @@ bool Game::Initialize( HWND hwnd )
 		}
 	}
 
-	for (int32_t i = 0; i < 11; ++i)
+	for (int32_t i = 0; i < MAX_FRAME_NUM; ++i)
 	{
 		const int IMG_OFFSET = ( IMG_SIZE * IMG_SIZE * 4 );
+
 		m_pBombUpSprite[ i ] = m_pBuffer + IMG_OFFSET * i;
-		m_pBombRightSprite[ i ] = m_pBuffer + IMG_OFFSET * ( 11 + i );
-		m_pBombDownSprite[ i ] = m_pBuffer + IMG_OFFSET * ( 11 * 2 + i );
-		m_pBombLeftSprite[ i ] = m_pBuffer + IMG_OFFSET * ( 11 * 3 + i );
+		m_pBombRightSprite[ i ] = m_pBuffer + IMG_OFFSET * (MAX_FRAME_NUM + i );
+		m_pBombDownSprite[ i ] = m_pBuffer + IMG_OFFSET * (MAX_FRAME_NUM * 2 + i );
+		m_pBombLeftSprite[ i ] = m_pBuffer + IMG_OFFSET * (MAX_FRAME_NUM * 3 + i );
 	}
 
 	free( pTemp );
@@ -155,14 +156,7 @@ bool Game::Initialize( HWND hwnd )
 	{
 		for (size_t col = 0; col < COL_BOMB_NUM; ++col)
 		{
-			if (row >= 6)
-			{
-				m_pBombs[ row ][ col ].Exist = true;
-			}
-			else 
-			{
-				m_pBombs[ row ][ col ].Exist = false;
-			}
+			m_pBombs[ row ][ col ].Exist = row >= 6;
 
 			m_pBombs[ row ][ col ].Direction = eDirection::DOWN;
 			m_pBombs[ row ][ col ].IsRotating = false;
@@ -178,7 +172,6 @@ bool Game::Initialize( HWND hwnd )
 
 	InitializeFPS();
 
-	
 	return true;
 }
 
@@ -186,10 +179,277 @@ void Game::Update()
 {
 	m_curTick = GetTickCount64();
 
-	updateFocus();
+	if (m_KeyPressed_Up)
+	{
+		if (m_focusedY == 1)
+		{
+			m_focusedY = ROW_BOMB_NUM - 2;
+		}
+		else
+		{
+			--m_focusedY;
+		}
+
+		m_KeyPressed_Up = false;
+	}
+
+	if (m_KeyPressed_Down)
+	{
+		if (m_focusedY == ROW_BOMB_NUM - 2)
+		{
+			m_focusedY = 1;
+		}
+		else
+		{
+			++m_focusedY;
+		}
+
+		m_KeyPressed_Down = false;
+	}
+
+	if (m_KeyPressed_Right)
+	{
+		if (m_focusedX == COL_BOMB_NUM - 1)
+		{
+			m_focusedX = 0;
+		}
+		else
+		{
+			++m_focusedX;
+		}
+
+		m_KeyPressed_Right = false;
+	}
+
+	if (m_KeyPressed_Left)
+	{
+		if (m_focusedX == 0)
+		{
+			m_focusedX = COL_BOMB_NUM - 1;
+		}
+		else
+		{
+			--m_focusedX;
+		}
+
+		m_KeyPressed_Left = false;
+	}
+
 	updateFire();
-	updateBombDirection();
-	updateBombPosition();
+
+	const uint64_t TICK = GetTickCount64();
+	const uint64_t BOMB_ROTATE_TICK = 41;	// 24fps
+
+	for (int row = 0; row < ROW_BOMB_NUM; ++row)
+	{
+		for (int col = 0; col < COL_BOMB_NUM; ++col)
+		{
+			Bomb* pBomb = &m_pBombs[row][col];
+
+			if (!pBomb->IsRotating || TICK - pBomb->prevTick < BOMB_ROTATE_TICK)
+			{
+				continue;
+			}
+
+			pBomb->FrameNum++;
+			pBomb->prevTick = TICK;
+
+			if (pBomb->FrameNum == pBomb->MaxFrameNum)
+			{
+				switch (pBomb->Direction)
+				{
+				case eDirection::RIGHT:
+					pBomb->Direction = eDirection::DOWN;
+					pBomb->ppSprite = m_pBombDownSprite;
+					break;
+				case eDirection::DOWN:
+					pBomb->Direction = eDirection::LEFT;
+					pBomb->ppSprite = m_pBombLeftSprite;
+					break;
+				case eDirection::LEFT:
+					pBomb->Direction = eDirection::UP;
+					pBomb->ppSprite = m_pBombUpSprite;
+					break;
+				case eDirection::UP:
+					pBomb->Direction = eDirection::RIGHT;
+					pBomb->ppSprite = m_pBombRightSprite;
+					break;
+				default:
+					assert(false);
+				}
+
+				pBomb->IsRotating = false;
+				pBomb->FrameNum = 0;
+			}
+		}
+	}
+
+	if (m_KeyPressed_Space == true && m_pBombs[m_focusedY][m_focusedX].Exist)
+	{
+		m_pBombs[m_focusedY][m_focusedX].IsRotating = true;
+		m_KeyPressed_Space = false;
+	}
+
+	switch (m_gameStatus)
+	{
+	case eGameStatus::Suspending:
+	{
+		return;
+	}
+	case eGameStatus::Exploding:
+	{
+		uint64_t elaspedExplodeTick = m_curTick - m_explodeTick;
+		if (elaspedExplodeTick <= BOMB_EXPLODE_INTERVAL)
+		{
+			return;
+		}
+		m_explodeTick = m_curTick;
+
+		size_t count = Exploding_Count();
+		while (count-- != 0)
+		{
+			int32_t x;
+			int32_t y;
+
+			Exploding_Dequeue(&x, &y);
+
+			if (x + 1 < COL_BOMB_NUM && m_pBombs[y][x + 1].Exist)
+			{
+				if (m_pBombs[y][x + 1].Direction == eDirection::LEFT)
+				{
+					Exploding_Enqueue(x + 1, y);
+				}
+			}
+
+			if (y + 1 < ROW_BOMB_NUM - 1 && m_pBombs[y + 1][x].Exist)
+			{
+				if (m_pBombs[y + 1][x].Direction == eDirection::UP)
+				{
+					Exploding_Enqueue(x, y + 1);
+				}
+			}
+
+			if (x - 1 >= 0 && m_pBombs[y][x - 1].Exist)
+			{
+				if (m_pBombs[y][x - 1].Direction == eDirection::RIGHT)
+				{
+					Exploding_Enqueue(x - 1, y);
+				}
+			}
+
+			if (y - 1 >= 0 && m_pBombs[y - 1][x].Exist)
+			{
+				if (m_pBombs[y - 1][x].Direction == eDirection::DOWN)
+				{
+					Exploding_Enqueue(x, y - 1);
+				}
+			}
+
+			m_pBombs[y][x].Exist = false;
+			++m_bombExplodedCount;
+			++m_comboCount;
+		}
+
+		if (Exploding_Empty())
+		{
+			m_gameStatus = eGameStatus::Falling;
+#if 0
+			int32_t bonus = (m_comboCount - 2) / 2;
+			int32_t bonusAbs = bonus >= 0 ? bonus : -bonus;
+			m_comboCount = 1;
+
+			m_score = m_score + 100 * (bonus + bonusAbs) * (bonus + bonusAbs) + 100 * m_bombExplodedCount;
+#else
+			m_score = 100;
+#endif
+		}
+		return;
+	}
+	case eGameStatus::Falling:
+	{
+		static uint64_t m_explodeTick = 0;
+
+		uint64_t elaspedFallingTick = m_curTick - m_explodeTick;
+		if (elaspedFallingTick < 500)
+		{
+			return;
+		}
+
+		m_explodeTick = m_curTick;
+
+		bool bStopBombFalling = true;
+
+		for (int32_t row = ROW_BOMB_NUM - 2; row >= 0; --row)
+		{
+			for (int32_t col = 0; col < COL_BOMB_NUM; ++col)
+			{
+				if (!m_pBombs[row][col].Exist)
+				{
+					continue;
+				}
+
+				if (row + 1 <= ROW_BOMB_NUM - 1 && !m_pBombs[row + 1][col].Exist)
+				{
+					bStopBombFalling = false;
+
+					m_pBombs[row + 1][col] = m_pBombs[row][col];
+					m_pBombs[row][col].Exist = false;
+
+					if (m_pBombs[row][col].Direction == eDirection::RIGHT || m_pBombs[row][col].Direction == eDirection::LEFT)
+					{
+						m_pBombs[row + 1][col].Direction = m_pBombs[row][col].Direction;
+					}
+					else if (m_pBombs[row][col].Direction == eDirection::UP)
+					{
+						m_pBombs[row + 1][col].Direction = eDirection::DOWN;
+					}
+					else
+					{
+						m_pBombs[row + 1][col].Direction = eDirection::UP;
+					}
+				}
+			}
+		}
+
+		if (bStopBombFalling)
+		{
+			m_gameStatus = eGameStatus::Suspending;
+		}
+		return;
+	}
+	case eGameStatus::Scrolling:
+	{
+		m_gameStatus = eGameStatus::Suspending;
+		for (size_t row = 1; row < ROW_BOMB_NUM; ++row)
+		{
+			for (size_t col = 0; col < COL_BOMB_NUM; ++col)
+			{
+				if (m_pBombs[row][col].Exist)
+				{
+					m_pBombs[row - 1][col] = m_pBombs[row][col];
+					m_pBombs[row][col].Exist = false;
+				}
+			}
+		}
+
+		for (size_t col = 0; col < COL_BOMB_NUM; ++col)
+		{
+			if (m_pBombs[0][col].Exist)
+			{
+				m_gameOver = true;
+				return;
+			}
+
+			m_pBombs[ROW_BOMB_NUM - 1][col].Exist = true;
+			m_pBombs[ROW_BOMB_NUM - 1][col].Direction = (eDirection)(rand() % 4);
+		}
+
+		return;
+	default:
+		assert(false && "undefind enum");
+		return;
+	}
+	}
 }
 
 void Game::DrawScene()
@@ -345,125 +605,6 @@ void Game::DrawDynamicObj(int32_t x, int32_t y, const DynamicObject* pObj)
 	m_pDDraw->DrawBitmapWithColorKey(x, y, pImage->GetWidth(), pImage->GetHeight(), pImage->GetImage(), pObj->GetColorKey());
 }
 
-void Game::updateFocus()
-{
-	if ( m_KeyPressed_Up )
-	{
-		if ( m_focusedY == 1 )
-		{
-			m_focusedY = ROW_BOMB_NUM - 2;
-		}
-		else
-		{
-			--m_focusedY;
-		}
-
-		m_KeyPressed_Up = false;
-	}
-
-	if ( m_KeyPressed_Down )
-	{
-		if ( m_focusedY == ROW_BOMB_NUM - 2 )
-		{
-			m_focusedY = 1;
-		}
-		else
-		{
-			++m_focusedY;
-		}
-
-		m_KeyPressed_Down = false;
-	}
-
-	if ( m_KeyPressed_Right )
-	{
-		if ( m_focusedX == COL_BOMB_NUM - 1 )
-		{
-			m_focusedX = 0;
-		}
-		else
-		{
-			++m_focusedX;
-		}
-
-		m_KeyPressed_Right = false;
-	}
-
-	if ( m_KeyPressed_Left )
-	{
-		if ( m_focusedX == 0 )
-		{
-			m_focusedX = COL_BOMB_NUM - 1;
-		}
-		else
-		{
-			--m_focusedX;
-		}
-
-		m_KeyPressed_Left = false;
-	}
-}
-
-void Game::updateBombDirection()
-{
-	const uint64_t TICK = GetTickCount64();
-	for (int row = 0; row < ROW_BOMB_NUM; ++row)
-	{
-		for (int col = 0; col < COL_BOMB_NUM; ++col)
-		{
-			Bomb* pBomb = &m_pBombs[ row ][ col ];
-
-			if (!pBomb->IsRotating)
-			{
-				continue;
-			}
-
-			if (TICK - pBomb->prevTick < 2000)
-			{
-				continue;
-			}
-
-			pBomb->FrameNum++;
-				
-			if (pBomb->FrameNum == pBomb->MaxFrameNum)
-			{
-				switch (pBomb->Direction)
-				{
-				case eDirection::RIGHT:
-					pBomb->Direction = eDirection::DOWN;
-					pBomb->ppSprite = m_pBombDownSprite;
-					break;
-				case eDirection::DOWN:
-					pBomb->Direction = eDirection::LEFT;
-					pBomb->ppSprite = m_pBombLeftSprite;
-					break;
-				case eDirection::LEFT:
-					pBomb->Direction = eDirection::UP;
-					pBomb->ppSprite = m_pBombUpSprite;
-					break;
-				case eDirection::UP:
-					pBomb->Direction = eDirection::RIGHT;
-					pBomb->ppSprite = m_pBombRightSprite;
-					break;
-				default:
-					assert( false );
-				}
-
-				pBomb->IsRotating = false;
-				pBomb->FrameNum = 0;
-			}
-		}
-	}
-
-	if ( m_KeyPressed_Space == false || !m_pBombs[ m_focusedY ][ m_focusedX ].Exist)
-	{
-		return;
-	}
-
-	m_pBombs[ m_focusedY ][ m_focusedX ].IsRotating = true;
-	m_KeyPressed_Space = false;
-}
-
 void Game::Exploding_Enqueue(const int32_t x, const int32_t y)
 {
 	m_pExplodingQueue[ m_queueEnd ] = { x, y };
@@ -494,170 +635,6 @@ bool Game::Exploding_Empty()
 size_t Game::Exploding_Count()
 {
 	return m_queueCount;
-}
-
-void Game::updateBombPosition()
-{
-	switch (m_gameStatus)
-	{
-	case eGameStatus::Suspending:
-	{
-		return;
-	}
-	case eGameStatus::Exploding:
-	{
-		uint64_t elaspedExplodeTick = m_curTick - m_explodeTick;
-		if (elaspedExplodeTick <= BOMB_EXPLODE_INTERVAL)
-		{
-			return;
-		}
-		m_explodeTick = m_curTick;
-
-		size_t count = Exploding_Count();
-		while (count-- != 0)
-		{
-			int32_t x;
-			int32_t y;
-
-			Exploding_Dequeue(&x, &y);
-
-			if (x + 1 < COL_BOMB_NUM && m_pBombs[y][x + 1].Exist)
-			{
-				if (m_pBombs[y][x + 1].Direction == eDirection::LEFT)
-				{
-					Exploding_Enqueue(x + 1, y);
-				}
-			}
-
-			if (y + 1 < ROW_BOMB_NUM - 1 && m_pBombs[y + 1][x].Exist)
-			{
-				if (m_pBombs[y + 1][x].Direction == eDirection::UP)
-				{
-					Exploding_Enqueue(x, y + 1);
-				}
-			}
-
-			if (x - 1 >= 0 && m_pBombs[y][x - 1].Exist)
-			{
-				if (m_pBombs[y][x - 1].Direction == eDirection::RIGHT)
-				{
-					Exploding_Enqueue(x - 1, y);
-				}
-			}
-
-			if (y - 1 >= 0 && m_pBombs[y - 1][x].Exist)
-			{
-				if (m_pBombs[y - 1][x].Direction == eDirection::DOWN)
-				{
-					Exploding_Enqueue(x, y - 1);
-				}
-			}
-
-			m_pBombs[y][x].Exist = false;
-			++m_bombExplodedCount;
-			++m_comboCount;
-		}
-
-		if (Exploding_Empty())
-		{
-			m_gameStatus = eGameStatus::Falling;
-#if 0
-			int32_t bonus = (m_comboCount - 2) / 2;
-			int32_t bonusAbs = bonus >= 0 ? bonus : -bonus;
-			m_comboCount = 1;
-
-			m_score = m_score + 100 * (bonus + bonusAbs) * (bonus + bonusAbs) + 100 * m_bombExplodedCount;
-#else
-			m_score = 100;
-#endif
-		}
-		return;
-	}
-	case eGameStatus::Falling:
-	{
-		static uint64_t m_explodeTick = 0;
-		
-		uint64_t elaspedFallingTick = m_curTick - m_explodeTick;
-		if (elaspedFallingTick < 500)
-		{
-			return;
-		}
-
-		m_explodeTick = m_curTick;
-
-		bool bStopBombFalling = true;
-
-		for (int32_t row = ROW_BOMB_NUM - 2; row >= 0; --row)
-		{
-			for (int32_t col = 0; col < COL_BOMB_NUM; ++col)
-			{
-				if (!m_pBombs[row][col].Exist)
-				{
-					continue;
-				}
-
-				if (row + 1 <= ROW_BOMB_NUM - 1 && !m_pBombs[row + 1][col].Exist)
-				{
-					bStopBombFalling = false;
-
-					m_pBombs[row + 1][col] = m_pBombs[row][col];
-					m_pBombs[row][col].Exist = false;
-
-					if (m_pBombs[row][col].Direction == eDirection::RIGHT || m_pBombs[row][col].Direction == eDirection::LEFT)
-					{
-						m_pBombs[row + 1][col].Direction = m_pBombs[row][col].Direction;
-					}
-					else if (m_pBombs[row][col].Direction == eDirection::UP)
-					{
-						m_pBombs[row + 1][col].Direction = eDirection::DOWN;
-					}
-					else
-					{
-						m_pBombs[row + 1][col].Direction = eDirection::UP;
-					}
-				}
-			}
-		}
-
-		if (bStopBombFalling)
-		{
-			m_gameStatus = eGameStatus::Suspending;
-		}
-		return;
-	}
-	case eGameStatus::Scrolling:
-	{
-		m_gameStatus = eGameStatus::Suspending;
-		for (size_t row = 1; row < ROW_BOMB_NUM; ++row)
-		{
-			for (size_t col = 0; col < COL_BOMB_NUM; ++col)
-			{
-				if (m_pBombs[row][col].Exist)
-				{
-					m_pBombs[row - 1][col] = m_pBombs[row][col];
-					m_pBombs[row][col].Exist = false;
-				}
-			}
-		}
-
-		for (size_t col = 0; col < COL_BOMB_NUM; ++col)
-		{
-			if (m_pBombs[0][col].Exist)
-			{
-				m_gameOver = true;
-				return;
-			}
-
-			m_pBombs[ROW_BOMB_NUM - 1][col].Exist = true;
-			m_pBombs[ROW_BOMB_NUM - 1][col].Direction = (eDirection)(rand() % 4);
-		}
-
-		return;
-	default:
-		assert(false && "undefind enum");
-		return;
-	}
-	}
 }
 
 void Game::updateFire()

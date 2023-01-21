@@ -25,9 +25,6 @@ private:
 	inline bool Exploding_Empty();
 	inline size_t Exploding_Count();
 
-	void updateFocus();
-	void updateBombDirection();
-	void updateBombPosition();
 	void updateFire();
 	void drawLine();
 
