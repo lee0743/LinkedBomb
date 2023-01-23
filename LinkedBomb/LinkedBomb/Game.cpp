@@ -5,7 +5,7 @@
 
 #include "Game.h"
 #include "FPS.h"
-#include "Animation.h"
+#include "Logger.h"
 
 Game* g_pGame = nullptr;
 
@@ -41,12 +41,24 @@ Game::Game()
 	memset( m_pBombs, 0, sizeof( m_pBombs ) );
 }
 
+void Game::Process()
+{
+	Update();
+	DrawScene();
+}
+
 bool Game::Initialize( HWND hwnd )
 {
-	srand( ( unsigned int )GetTickCount64() );
+	uint64_t seed = (unsigned int)GetTickCount64();
+	srand( seed );
 
 	m_pDDraw = new DDraw;
-	m_pDDraw->Initialize( hwnd );
+	m_pDDraw->Initialize(hwnd);
+
+	InitLogger();
+	LogToBuffer("[SEED] : ");
+	LogIntegerToBuffer(seed);
+	LogToBuffer("\n");
 
 	m_pBackgroundImage = new TGAImage;
 	if (m_pBackgroundImage->LoadTGA( "assets/background.tga" ) == false)
@@ -167,7 +179,7 @@ bool Game::Initialize( HWND hwnd )
 		}
 	}
 
-	m_pFire = new DynamicObject;
+	m_pFire = new GameObject;
 	m_pFire->Create( FIRE_START_X, FIRE_START_Y, m_pFireImage );
 
 	InitializeFPS();
@@ -190,6 +202,7 @@ void Game::Update()
 			--m_focusedY;
 		}
 
+		LogToBuffer("[KeyPressed] : UP\n");
 		m_KeyPressed_Up = false;
 	}
 
@@ -204,6 +217,7 @@ void Game::Update()
 			++m_focusedY;
 		}
 
+		LogToBuffer("[KeyPressed] : DOWN\n");
 		m_KeyPressed_Down = false;
 	}
 
@@ -218,6 +232,7 @@ void Game::Update()
 			++m_focusedX;
 		}
 
+		LogToBuffer("[KeyPressed] : RIGHT\n");
 		m_KeyPressed_Right = false;
 	}
 
@@ -232,6 +247,7 @@ void Game::Update()
 			--m_focusedX;
 		}
 
+		LogToBuffer("[KeyPressed] : LEFT\n");
 		m_KeyPressed_Left = false;
 	}
 
@@ -305,6 +321,8 @@ void Game::Update()
 		}
 		m_explodeTick = m_curTick;
 
+		LogToBuffer("Exploding!!");
+
 		size_t count = Exploding_Count();
 		while (count-- != 0)
 		{
@@ -313,7 +331,7 @@ void Game::Update()
 
 			Exploding_Dequeue(&x, &y);
 
-			if (x + 1 < COL_BOMB_NUM && m_pBombs[y][x + 1].Exist)
+			if (x + 1 < COL_BOMB_NUM && m_pBombs[y][x + 1].Exist && !m_pBombs[y][x + 1].IsRotating)
 			{
 				if (m_pBombs[y][x + 1].Direction == eDirection::LEFT)
 				{
@@ -321,7 +339,7 @@ void Game::Update()
 				}
 			}
 
-			if (y + 1 < ROW_BOMB_NUM - 1 && m_pBombs[y + 1][x].Exist)
+			if (y + 1 < ROW_BOMB_NUM - 1 && m_pBombs[y + 1][x].Exist && !m_pBombs[y + 1][x].IsRotating)
 			{
 				if (m_pBombs[y + 1][x].Direction == eDirection::UP)
 				{
@@ -329,7 +347,7 @@ void Game::Update()
 				}
 			}
 
-			if (x - 1 >= 0 && m_pBombs[y][x - 1].Exist)
+			if (x - 1 >= 0 && m_pBombs[y][x - 1].Exist && !m_pBombs[y][x - 1].IsRotating)
 			{
 				if (m_pBombs[y][x - 1].Direction == eDirection::RIGHT)
 				{
@@ -337,7 +355,7 @@ void Game::Update()
 				}
 			}
 
-			if (y - 1 >= 0 && m_pBombs[y - 1][x].Exist)
+			if (y - 1 >= 0 && m_pBombs[y - 1][x].Exist && m_pBombs[y - 1][x].IsRotating)
 			{
 				if (m_pBombs[y - 1][x].Direction == eDirection::DOWN)
 				{
@@ -345,7 +363,7 @@ void Game::Update()
 				}
 			}
 
-			m_pBombs[y][x].Exist = false;
+ 			m_pBombs[y][x].Exist = false;
 			++m_bombExplodedCount;
 			++m_comboCount;
 		}
@@ -374,6 +392,8 @@ void Game::Update()
 		{
 			return;
 		}
+
+		LogToBuffer("Falling!!\n ");
 
 		m_explodeTick = m_curTick;
 
@@ -419,6 +439,8 @@ void Game::Update()
 	}
 	case eGameStatus::Scrolling:
 	{
+		LogToBuffer("Scrolling!!\n");
+
 		m_gameStatus = eGameStatus::Suspending;
 		for (size_t row = 1; row < ROW_BOMB_NUM; ++row)
 		{
@@ -485,7 +507,8 @@ void Game::DrawScene()
 			yPos += BOMB_IMAGE_SIZE;
 		}
 
-		drawLine();
+		drawLine(128, 0x00ff0000);
+		drawLine(640, 0x000000ff);
 	}
 	m_pDDraw->UnlockBackBuffer();
 
@@ -560,6 +583,12 @@ void Game::OnKeyPressed(WPARAM wparam)
 		m_KeyPressed_Space = true;
 		break;
 	}
+	case VK_F2:
+	{
+		SaveLog("log.txt");
+		assert(false);
+	}
+	break;
 	default:
 		break;
 	}
@@ -599,7 +628,7 @@ void Game::OnKeyReleased(WPARAM wparam)
 	}
 }
 
-void Game::DrawDynamicObj(int32_t x, int32_t y, const DynamicObject* pObj)
+void Game::DrawDynamicObj(int32_t x, int32_t y, const GameObject* pObj)
 {
 	const TGAImage* pImage = pObj->GetImage();
 	m_pDDraw->DrawBitmapWithColorKey(x, y, pImage->GetWidth(), pImage->GetHeight(), pImage->GetImage(), pObj->GetColorKey());
@@ -666,6 +695,12 @@ void Game::updateFire()
 		int32_t rowToCheckFired = distanceFireMoved / 64;
 		if (m_pBombs[rowToCheckFired][COL_BOMB_NUM - 1].Exist && m_pBombs[rowToCheckFired][COL_BOMB_NUM - 1].Direction == eDirection::RIGHT && rowToCheckFired != ROW_BOMB_NUM - 1)
 		{
+			LogToBuffer("Fired!!: ");
+			LogIntegerToBuffer(rowToCheckFired);
+			LogToBuffer(", ");
+			LogIntegerToBuffer(COL_BOMB_NUM - 1);
+			LogToBuffer("\n");
+
 			m_gameStatus = eGameStatus::Exploding;
 			Exploding_Enqueue(COL_BOMB_NUM - 1, rowToCheckFired);
 		}
@@ -674,7 +709,7 @@ void Game::updateFire()
 	m_pFire->SetY(fireY);
 }
 
-void Game::drawLine()
+void Game::drawLine(int32_t y, int32_t color)
 {
 	char* pBits[WINDOW_WIDTH * 4 * 2] = { 0, };
 
@@ -683,19 +718,11 @@ void Game::drawLine()
 
 	for (int32_t i = 0; i < width; ++i)
 	{
-		p[i] = 0x00ff0000;
-		p[i + width] = 0x00ff0000;
+		p[i] = color;
+		p[i + width] = color;
 	}
 
-	m_pDDraw->DrawBitmap(16, 128, width, 2, (const char*)pBits);
-
-	for (int32_t i = 0; i < width; ++i)
-	{
-		p[i] = 0x000000ff;
-		p[i + width] = 0x000000ff;
-	}
-
-	m_pDDraw->DrawBitmap(16, 640, width, 2, (const char*)pBits);
+	m_pDDraw->DrawBitmap(16, y, width, 2, (const char*)pBits);
 }
 
 Game::~Game()
@@ -750,4 +777,6 @@ Game::~Game()
 		delete m_pBuffer;
 		m_pBuffer = nullptr;
 	}
+
+	DestroyLogger();
 }

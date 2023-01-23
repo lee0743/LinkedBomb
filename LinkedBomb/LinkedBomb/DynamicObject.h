@@ -3,10 +3,10 @@
 #include "GameDef.h"
 #include "TGAImage.h"
 
-class DynamicObject
+class GameObject
 {
 public:
-	DynamicObject();
+	GameObject();
 	void Create(int32_t x, int32_t y, const TGAImage* pImage);
 	void Create(int32_t x, int32_t y, const TGAImage* pImage, uint32_t m_colorKey);
 
@@ -26,32 +26,32 @@ private:
 	const TGAImage* m_pImage;
 };
 
-int32_t DynamicObject::GetX() const  
+int32_t GameObject::GetX() const  
 { 
 	return m_x; 
 }
 
-void DynamicObject::SetX(int32_t x)
+void GameObject::SetX(int32_t x)
 {
 	m_x = x;
 }
 
-int32_t DynamicObject::GetY() const  
+int32_t GameObject::GetY() const  
 {
 	return m_y; 
 }
 
-void DynamicObject::SetY(int32_t y)
+void GameObject::SetY(int32_t y)
 {
 	m_y = y;
 }
 
-uint32_t DynamicObject::GetColorKey() const
+uint32_t GameObject::GetColorKey() const
 {
 	return m_colorKey;
 }
 
-const TGAImage* DynamicObject::GetImage() const
+const TGAImage* GameObject::GetImage() const
 {
 	assert(m_pImage != nullptr);
 	return m_pImage;

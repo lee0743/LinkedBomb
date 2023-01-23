@@ -58,7 +58,8 @@ int32_t DDraw::Initialize(HWND hWnd)
 {
 	m_hWnd = hWnd;
 
-	if (DD_OK != DirectDrawCreate(nullptr, &m_pDD, nullptr))
+	HRESULT hResult = DirectDrawCreate(nullptr, &m_pDD, nullptr);
+	if (DD_OK != hResult)
 	{
 		return DDSTATUS_DD_CREATE_FAILED;
 	}

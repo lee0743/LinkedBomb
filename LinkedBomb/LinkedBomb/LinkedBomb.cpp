@@ -216,13 +216,14 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		{
 			g_pGame->OnKeyReleased(wParam);
 		}
-		break;
 	}
+	break;
 	case WM_DESTROY:
+	{
 		PostQuitMessage(0);
 		g_shouldStop = true;
-		break;
-
+	}
+	break;
 	default:
 		return DefWindowProc(hWnd, message, wParam, lParam);
 	}

@@ -13,12 +13,13 @@ public:
 	bool Initialize(HWND hwnd);
 	void Update();
 	void DrawScene();
+	void Process();
 
 	void OnUpdateWindowPos();
 	void OnKeyPressed(WPARAM wparam);
 	void OnKeyReleased(WPARAM wparam);
 private:
-	void DrawDynamicObj(int32_t x, int32_t y, const DynamicObject* pObj);
+	void DrawDynamicObj(int32_t x, int32_t y, const GameObject* pObj);
 
 	inline void Exploding_Enqueue(const int32_t x, const int32_t y);
 	inline bool Exploding_Dequeue(int32_t* pOutX, int32_t* pOutY);
@@ -26,7 +27,7 @@ private:
 	inline size_t Exploding_Count();
 
 	void updateFire();
-	void drawLine();
+	void drawLine(int32_t y, int32_t color);
 
 	enum
 	{
@@ -55,7 +56,7 @@ private:
 	TGAImage* m_pBombMapImage;
 	TGAImage* m_pFireImage;
 
-	DynamicObject* m_pFire;
+	GameObject* m_pFire;
 
 	Bomb m_pBombs[ROW_BOMB_NUM][COL_BOMB_NUM];
 
