@@ -193,7 +193,7 @@ void Game::Update()
 
 	if (m_KeyPressed_Up)
 	{
-		if (m_focusedY == 1)
+ 		if (m_focusedY == 1)
 		{
 			m_focusedY = ROW_BOMB_NUM - 2;
 		}
@@ -302,6 +302,7 @@ void Game::Update()
 
 	if (m_KeyPressed_Space == true && m_pBombs[m_focusedY][m_focusedX].Exist)
 	{
+		LogToBuffer("[KeyPressed] : SPACE\n");
 		m_pBombs[m_focusedY][m_focusedX].IsRotating = true;
 		m_KeyPressed_Space = false;
 	}
@@ -355,7 +356,7 @@ void Game::Update()
 				}
 			}
 
-			if (y - 1 >= 0 && m_pBombs[y - 1][x].Exist && m_pBombs[y - 1][x].IsRotating)
+			if (y - 1 >= 0 && m_pBombs[y - 1][x].Exist && !m_pBombs[y - 1][x].IsRotating)
 			{
 				if (m_pBombs[y - 1][x].Direction == eDirection::DOWN)
 				{
@@ -462,8 +463,27 @@ void Game::Update()
 				return;
 			}
 
-			m_pBombs[ROW_BOMB_NUM - 1][col].Exist = true;
-			m_pBombs[ROW_BOMB_NUM - 1][col].Direction = (eDirection)(rand() % 4);
+			Bomb* pBomb = &m_pBombs[ROW_BOMB_NUM - 1][col];
+			pBomb->Exist = true;
+			pBomb->Direction = (eDirection)(rand() % 4);
+
+			switch (pBomb->Direction)
+			{
+			case eDirection::RIGHT:
+				pBomb->ppSprite = m_pBombRightSprite;
+				break;
+			case eDirection::DOWN:
+				pBomb->ppSprite = m_pBombDownSprite;
+				break;
+			case eDirection::LEFT:
+				pBomb->ppSprite = m_pBombLeftSprite;
+				break;
+			case eDirection::UP:
+				pBomb->ppSprite = m_pBombUpSprite;
+				break;
+			default:
+				assert(false);
+			}
 		}
 
 		return;
