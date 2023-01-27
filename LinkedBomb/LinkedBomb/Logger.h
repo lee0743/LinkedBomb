@@ -7,6 +7,19 @@
 static const int32_t BUFFER_SIZE = 8 * 1024;
 static char s_buffer[BUFFER_SIZE];
 static char* s_buffer_p = nullptr;
+static int s_size_buffer_left = BUFFER_SIZE;
+
+#define LOGMODE
+
+#if !defined(LOGMODE)
+
+#define InitLogger __noop
+#define LogToBuffer __noop
+#define LogIntegerToBuffer __noop
+#define SaveLog __noop
+#define DestroyLogger __noop 
+
+#else	// defined(LOGMODE)
 
 void InitLogger()
 {
@@ -16,15 +29,17 @@ void InitLogger()
 void LogToBuffer(const char* msg)
 {
 	int32_t num = strlen(msg);
-	strcpy_s(s_buffer_p, BUFFER_SIZE, msg);
-	
+	strcpy_s(s_buffer_p, s_size_buffer_left, msg);
+
 	s_buffer_p += num;
+	s_size_buffer_left -= num;
 }
 
 void LogIntegerToBuffer(int32_t num)
 {
-	sprintf_s(s_buffer_p, BUFFER_SIZE, "%10d", num);
+	sprintf_s(s_buffer_p, s_size_buffer_left, "%10d", num);
 	s_buffer_p += 10;
+	s_size_buffer_left -= 10;
 }
 
 void SaveLog(const char* filename)
@@ -42,3 +57,7 @@ void SaveLog(const char* filename)
 void DestroyLogger()
 {
 }
+
+#endif	// #if !defined(LOGMODE)
+
+
