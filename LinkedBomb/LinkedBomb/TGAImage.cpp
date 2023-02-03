@@ -189,7 +189,7 @@ bool ExportSpriteListFromTGA(const char* filename, char** ppOutSprite, const siz
 		}
 	}
 
-	delete pTemp;
+	delete[] pTemp;
 	fclose( file );
 	return true;
 }

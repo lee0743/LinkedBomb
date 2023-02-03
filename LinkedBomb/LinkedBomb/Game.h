@@ -21,10 +21,10 @@ public:
 private:
 	void DrawDynamicObj(int32_t x, int32_t y, const GameObject* pObj);
 
-	inline void Exploding_Enqueue(const int32_t x, const int32_t y);
-	inline bool Exploding_Dequeue(int32_t* pOutX, int32_t* pOutY);
-	inline bool Exploding_Empty();
-	inline size_t Exploding_Count();
+	inline void Enqueue(const int32_t x, const int32_t y);
+	inline bool Dequeue(int32_t* pOutX, int32_t* pOutY);
+	inline bool IsQueueEmpty();
+	inline size_t GetNumExplodingBomb();
 
 	void updateFire();
 	void drawLine(int32_t y, int32_t color);
@@ -39,8 +39,9 @@ private:
 		FIRE_START_Y = 64,
 		FIRE_END_Y = 640,
 
-		BOMB_EXPLODE_INTERVAL = 700,
+		BOMB_EXPLODE_TICK = 700,
 		FIRE_MOVE_INTERVAL = 500,
+		BOMB_FALLING_TICK = 500,
 
 		IMG_SIZE = 86,
 		NUM_BOMB_SPRITE = 44,
@@ -61,8 +62,6 @@ private:
 	Bomb m_pBombs[ROW_BOMB_NUM][COL_BOMB_NUM];
 
 	eGameStatus m_gameStatus;
-
-	bool m_shouldExplodeBomb;
 
 	Pos m_pExplodingQueue[MAX_BOMB_COUNT];
 	uint32_t m_queueStart;
@@ -91,7 +90,7 @@ private:
 	bool m_gameOver;
 	uint32_t m_score;
 
-	uint32_t m_bombExplodedCount;
+	uint32_t m_numExplodedBomb;
 	uint32_t m_comboCount;
 
 	char* m_pBombUpSprite[ 11 ];
