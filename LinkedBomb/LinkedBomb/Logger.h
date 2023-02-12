@@ -7,7 +7,7 @@
 static const int32_t BUFFER_SIZE = 8 * 1024;
 static char s_buffer[BUFFER_SIZE];
 static char* s_buffer_p = nullptr;
-static int s_size_buffer_left = BUFFER_SIZE;
+static size_t s_size_buffer_left = BUFFER_SIZE;
 
 #define LOGMODE
 
@@ -28,7 +28,7 @@ void InitLogger()
 
 void LogToBuffer(const char* msg)
 {
-	int32_t num = strlen(msg);
+	size_t num = strlen(msg);
 	strcpy_s(s_buffer_p, s_size_buffer_left, msg);
 
 	s_buffer_p += num;

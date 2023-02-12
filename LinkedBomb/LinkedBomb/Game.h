@@ -19,8 +19,6 @@ public:
 	void OnKeyPressed(WPARAM wparam);
 	void OnKeyReleased(WPARAM wparam);
 private:
-	void DrawDynamicObj(int32_t x, int32_t y, const GameObject* pObj);
-
 	inline void Enqueue(const int32_t x, const int32_t y);
 	inline bool Dequeue(int32_t* pOutX, int32_t* pOutY);
 	inline bool IsQueueEmpty();

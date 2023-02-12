@@ -188,6 +188,21 @@ void Game::Update()
 {
 	m_curTick = GetTickCount64();
 
+	UpdateFPS();
+
+	int32_t fps;
+	bool bFPSChanged = GetFPS(&fps);
+
+	if (bFPSChanged)
+	{
+		wsprintf(m_fpsString, L"FPS: %u, Score: %u\n", fps, m_score);
+
+		if (m_gameOver)
+		{
+			wsprintf(m_fpsString, L"Game Over!!\n");
+		}
+	}
+
 	if (m_KeyPressed_Up)
 	{
  		if (m_focusedY == 1)
@@ -248,7 +263,13 @@ void Game::Update()
 		m_KeyPressed_Left = false;
 	}
 
-	updateFire();
+	if (m_KeyPressed_Space == true && m_pBombs[m_focusedY][m_focusedX].Exist)
+	{
+		m_pBombs[m_focusedY][m_focusedX].IsRotating = true;
+		m_KeyPressed_Space = false;
+
+		LogToBuffer("[KeyPressed] : SPACE\n");
+	}
 
 	const uint64_t BOMB_ROTATE_TICK = 41;	// 24fps
 
@@ -267,50 +288,84 @@ void Game::Update()
 			
 			pBomb->FrameNum++;
 
-			if (pBomb->FrameNum > pBomb->MaxFrameNum)
+			if (pBomb->FrameNum <= pBomb->MaxFrameNum)
 			{
-				switch (pBomb->Direction)
-				{
-				case eDirection::RIGHT:
-					pBomb->Direction = eDirection::DOWN;
-					pBomb->ppSprite = m_pBombDownSprite;
-					break;
-				case eDirection::DOWN:
-					pBomb->Direction = eDirection::LEFT;
-					pBomb->ppSprite = m_pBombLeftSprite;
-					break;
-				case eDirection::LEFT:
-					pBomb->Direction = eDirection::UP;
-					pBomb->ppSprite = m_pBombUpSprite;
-					break;
-				case eDirection::UP:
-					pBomb->Direction = eDirection::RIGHT;
-					pBomb->ppSprite = m_pBombRightSprite;
-					break;
-				default:
-					assert(false);
-				}
-
-				pBomb->IsRotating = false;
-				pBomb->FrameNum = 0;
+				continue;
 			}
+
+			switch (pBomb->Direction)
+			{
+			case eDirection::RIGHT:
+				pBomb->Direction = eDirection::DOWN;
+				pBomb->ppSprite = m_pBombDownSprite;
+				break;
+			case eDirection::DOWN:
+				pBomb->Direction = eDirection::LEFT;
+				pBomb->ppSprite = m_pBombLeftSprite;
+				break;
+			case eDirection::LEFT:
+				pBomb->Direction = eDirection::UP;
+				pBomb->ppSprite = m_pBombUpSprite;
+				break;
+			case eDirection::UP:
+				pBomb->Direction = eDirection::RIGHT;
+				pBomb->ppSprite = m_pBombRightSprite;
+				break;
+			default:
+				assert(false);
+			}
+
+			pBomb->IsRotating = false;
+			pBomb->FrameNum = 0;
 		}
-	}
-
-	if (m_KeyPressed_Space == true && m_pBombs[m_focusedY][m_focusedX].Exist)
-	{
-		m_pBombs[m_focusedY][m_focusedX].IsRotating = true;
-		m_KeyPressed_Space = false;
-
-		LogToBuffer("[KeyPressed] : SPACE\n");
 	}
 
 	switch (m_gameStatus)
 	{
 	case eGameStatus::FireFalling:
 	{
+		const uint64_t ELASPED_TICK = m_curTick - m_fireLastMovedTick;
+		const uint64_t FIRE_MOVE_TICK = 500;
+		if (ELASPED_TICK < FIRE_MOVE_TICK)
+		{
+			break;
+		}
+
+		m_fireLastMovedTick = m_curTick;
+
+		int32_t fireY = m_pFire->GetY();
+
+		fireY += 64;
+
+		const int FIRE_MAX_DISTANCE = FIRE_END_Y - FIRE_START_Y;
+		if (fireY > FIRE_MAX_DISTANCE)	// FIRE_
+		{
+			m_gameStatus = eGameStatus::Scrolling;
+
+			fireY = 0;
+			goto lb_exit;
+		}
+
+		if (fireY % 64 == 0)
+		{
+			const int32_t ROW_BOMB_INDEX = fireY / 64;
+			if (m_pBombs[ROW_BOMB_INDEX][COL_BOMB_NUM - 1].Exist && m_pBombs[ROW_BOMB_INDEX][COL_BOMB_NUM - 1].Direction == eDirection::RIGHT && ROW_BOMB_INDEX != ROW_BOMB_NUM - 1)
+			{
+				LogToBuffer("Fired!!: ");
+				LogIntegerToBuffer(ROW_BOMB_INDEX);
+				LogToBuffer(", ");
+				LogIntegerToBuffer(COL_BOMB_NUM - 1);
+				LogToBuffer("\n");
+
+				m_gameStatus = eGameStatus::Exploding;
+				Enqueue(COL_BOMB_NUM - 1, ROW_BOMB_INDEX);
+			}
+		}
+
+	lb_exit:
+		m_pFire->SetY(fireY);
 	}
-	return;
+	break;
 	case eGameStatus::Exploding:
 	{
 		const uint64_t ELASPED_TICK = m_curTick - m_explodeTick;
@@ -368,12 +423,11 @@ void Game::Update()
 
 		if (IsQueueEmpty())
 		{
-			m_gameStatus = eGameStatus::BombFalling;
-			m_score = 100;
+			m_gameStatus = eGameStatus::BombFallingAfterExploding;
 		}
 	}
 	break;
-	case eGameStatus::BombFalling:
+	case eGameStatus::BombFallingAfterExploding:
 	{
 		const uint64_t ELASPED_TICK = m_curTick - m_explodeTick;
 		if (ELASPED_TICK < BOMB_FALLING_TICK)
@@ -405,13 +459,14 @@ void Game::Update()
 					if (m_pBombs[row][col].Direction == eDirection::RIGHT || m_pBombs[row][col].Direction == eDirection::LEFT)
 					{
 						m_pBombs[row + 1][col].Direction = m_pBombs[row][col].Direction;
+						// m_pBombs[row + 1][col].ppSprite = m_pBombs[row][col].ppSprite;
 					}
 					else if (m_pBombs[row][col].Direction == eDirection::UP)
 					{
 						m_pBombs[row + 1][col].Direction = eDirection::DOWN;
 						m_pBombs[row + 1][col].ppSprite = m_pBombDownSprite;
 					}
-					else
+					else // eDirection::DOWN
 					{
 						m_pBombs[row + 1][col].Direction = eDirection::UP;
 						m_pBombs[row + 1][col].ppSprite = m_pBombUpSprite;
@@ -489,10 +544,13 @@ void Game::DrawScene()
 	m_pDDraw->ClearScreen();
 	{
 		m_pDDraw->DrawBitmap(0, 0, m_pBackgroundImage->GetWidth(), m_pBackgroundImage->GetHeight(), m_pBackgroundImage->GetImage());
+
 		m_pDDraw->DrawBitmap(BOMB_MAP_X, BOMB_MAP_Y, m_pBombMapImage->GetWidth(), m_pBombMapImage->GetHeight(), m_pBombMapImage->GetImage());
+
 		m_pDDraw->DrawBitmapWithColorKey(FOCUS_START_X + m_focusedX * BOMB_IMAGE_SIZE, FOCUS_START_Y + m_focusedY * BOMB_IMAGE_SIZE, m_pFocusImage->GetWidth(), m_pFocusImage->GetHeight(), m_pFocusImage->GetImage(), m_pFocusImage->GetPixel(30, 30));
 
-		DrawDynamicObj(m_pFire->GetX(), m_pFire->GetY() + FIRE_START_Y, m_pFire);
+		const TGAImage* pImage = m_pFire->GetImage();
+		m_pDDraw->DrawBitmapWithColorKey(m_pFire->GetX(), m_pFire->GetY(), pImage->GetWidth(), pImage->GetHeight(), pImage->GetImage(), m_pFire->GetColorKey());
 
 		int32_t yPos = BOMB_MAP_Y - 11;
 
@@ -516,8 +574,10 @@ void Game::DrawScene()
 			yPos += BOMB_IMAGE_SIZE;
 		}
 
-		drawLine(128, 0x00ff0000);
-		drawLine(640, 0x000000ff);
+		const size_t COLOR_RED = 0x00ff0000;
+		const size_t COLOR_BLUE = 0x000000ff;
+		drawLine(128, COLOR_RED);
+		drawLine(640, COLOR_BLUE);
 	}
 	m_pDDraw->UnlockBackBuffer();
 
@@ -539,22 +599,6 @@ void Game::DrawScene()
 	m_pDDraw->ReleaseDC(hdc);
 
 	m_pDDraw->Blt();
-	UpdateFPS();
-
-	int32_t fps;
-	bool bFPSChanged = GetFPS(&fps);
-
-	if (bFPSChanged)
-	{
-		wsprintf(m_fpsString, L"FPS: %u, Score: %u\n", fps, m_score);
-
-		if (m_gameOver)
-		{
-			wsprintf(m_fpsString, L"Game Over!!\n");
-		}
-	}
-
-	// wsprintf(fpsString, L"FPS: %u\n", fps);
 }
 
 void Game::OnUpdateWindowPos()
@@ -634,12 +678,6 @@ void Game::OnKeyReleased(WPARAM wparam)
 	default:
 		break;
 	}
-}
-
-void Game::DrawDynamicObj(int32_t x, int32_t y, const GameObject* pObj)
-{
-	const TGAImage* pImage = pObj->GetImage();
-	m_pDDraw->DrawBitmapWithColorKey(x, y, pImage->GetWidth(), pImage->GetHeight(), pImage->GetImage(), pObj->GetColorKey());
 }
 
 void Game::Enqueue(const int32_t x, const int32_t y)

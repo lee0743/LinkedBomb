@@ -21,7 +21,7 @@ enum class eGameStatus
 {
 	FireFalling,
 	Exploding,
-	BombFalling,
+	BombFallingAfterExploding,
 	Scrolling,
 };
 
