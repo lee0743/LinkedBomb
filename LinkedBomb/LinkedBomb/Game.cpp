@@ -27,8 +27,6 @@ Game::Game()
 	, m_KeyPressed_Space( false )
 	, m_explodeTick( 0 )
 	, m_fireLastMovedTick( 0 )
-	, m_bKeepBombFalling( false )
-	, m_bScrollBoard( false )
 	, m_gameOver( false )
 	, m_score( 0 )
 	, m_comboCount( 0 )
@@ -459,7 +457,7 @@ void Game::Update()
 					if (m_pBombs[row][col].Direction == eDirection::RIGHT || m_pBombs[row][col].Direction == eDirection::LEFT)
 					{
 						m_pBombs[row + 1][col].Direction = m_pBombs[row][col].Direction;
-						// m_pBombs[row + 1][col].ppSprite = m_pBombs[row][col].ppSprite;
+						m_pBombs[row + 1][col].ppSprite = m_pBombs[row][col].ppSprite;
 					}
 					else if (m_pBombs[row][col].Direction == eDirection::UP)
 					{
@@ -560,14 +558,12 @@ void Game::DrawScene()
 
 			for (int32_t col = 0; col < COL_BOMB_NUM; ++col)
 			{
-				if (!m_pBombs[row][col].Exist)
+				if (m_pBombs[row][col].Exist)
 				{
-					continue;
+					Bomb* pBomb = &m_pBombs[row][col];
+					m_pDDraw->DrawBitmapWithColorKey(xPos, yPos, 86, 86, pBomb->ppSprite[pBomb->FrameNum], m_pBombImage[0]->GetPixel(0, 0));
 				}
-
-				Bomb* pBomb = &m_pBombs[row][col];
-				m_pDDraw->DrawBitmapWithColorKey( xPos, yPos, 86, 86, pBomb->ppSprite[ pBomb->FrameNum ] , m_pBombImage[ 0 ]->GetPixel( 0, 0 ) );
-		
+				
 				xPos += BOMB_IMAGE_SIZE;
 			}
 
@@ -586,9 +582,9 @@ void Game::DrawScene()
 		SetBkMode(hdc, TRANSPARENT);
 
 		COLORREF oldColor = GetTextColor(hdc);
-		COLORREF color = 0x0000FF00;
+		COLORREF COLOR_GREEN = 0x0000FF00;
 
-		SetTextColor(hdc, color);
+		SetTextColor(hdc, COLOR_GREEN);
 
 		RECT rt = { 0, 0, 160, 20 };
 
@@ -710,49 +706,6 @@ bool Game::IsQueueEmpty()
 size_t Game::GetNumExplodingBomb()
 {
 	return m_queueCount;
-}
-
-void Game::updateFire()
-{
-	uint64_t ELASPED_TICK = m_curTick - m_fireLastMovedTick;
-	uint64_t FIRE_MOVE_TICK = 500;
-	if (ELASPED_TICK < FIRE_MOVE_TICK || m_gameStatus != eGameStatus::FireFalling)
-	{
-		return;
-	}
-	m_fireLastMovedTick = m_curTick;
-	
-	int32_t fireY = m_pFire->GetY();
-
-	fireY += 64;
-	
-	const int FIRE_MAX_DISTANCE = FIRE_END_Y - FIRE_START_Y;
-	if (fireY > FIRE_MAX_DISTANCE)	// FIRE_
-	{
-		m_gameStatus = eGameStatus::Scrolling;
-
-		fireY = 0;
-		goto lb_exit;
-	}
-
-	if (fireY % 64 == 0)
-	{
-		const int32_t ROW_BOMB_INDEX = fireY / 64;
-		if (m_pBombs[ROW_BOMB_INDEX][COL_BOMB_NUM - 1].Exist && m_pBombs[ROW_BOMB_INDEX][COL_BOMB_NUM - 1].Direction == eDirection::RIGHT && ROW_BOMB_INDEX != ROW_BOMB_NUM - 1)
-		{
-			LogToBuffer("Fired!!: ");
-			LogIntegerToBuffer(ROW_BOMB_INDEX);
-			LogToBuffer(", ");
-			LogIntegerToBuffer(COL_BOMB_NUM - 1);
-			LogToBuffer("\n");
-
-			m_gameStatus = eGameStatus::Exploding;
-			Enqueue(COL_BOMB_NUM - 1, ROW_BOMB_INDEX);
-		}
-	}
-
-lb_exit:
-	m_pFire->SetY(fireY);
 }
 
 void Game::drawLine(int32_t y, int32_t color)

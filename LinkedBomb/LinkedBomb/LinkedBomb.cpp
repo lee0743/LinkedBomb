@@ -82,8 +82,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		}
 		else
 		{
-			g_pGame->Update();
-			g_pGame->DrawScene();
+			g_pGame->Process();
 		}
 	}
 

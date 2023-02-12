@@ -24,7 +24,6 @@ private:
 	inline bool IsQueueEmpty();
 	inline size_t GetNumExplodingBomb();
 
-	void updateFire();
 	void drawLine(int32_t y, int32_t color);
 
 	enum
@@ -81,9 +80,6 @@ private:
 	uint64_t m_explodeTick;
 	uint64_t m_fireLastMovedTick;
 	uint64_t m_curTick;
-
-	bool m_bKeepBombFalling;
-	bool m_bScrollBoard;
 
 	bool m_gameOver;
 	uint32_t m_score;
