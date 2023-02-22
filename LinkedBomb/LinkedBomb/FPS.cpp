@@ -13,9 +13,8 @@ void InitializeFPS()
 	s_oldTime = GetTickCount64();
 }
 
-void UpdateFPS()
+void UpdateFPS(int64_t curTime)
 {
-	int64_t curTime = GetTickCount64();
 	int64_t diffMilliseconds = (curTime - s_oldTime);
 
 	if (diffMilliseconds > 1000)

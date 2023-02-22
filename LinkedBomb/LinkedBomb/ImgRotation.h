@@ -10,7 +10,7 @@ void printPixels(const unsigned char* pixels, const size_t width, const size_t h
 	{
 		for (size_t x = 0; x < width; ++x)
 		{
-			int color = p[y * width + x];
+			unsigned int color = p[y * width + x];
 
 			unsigned char b = ((unsigned char*)(&color))[0];
 			unsigned char g = ((unsigned char*)(&color))[1];

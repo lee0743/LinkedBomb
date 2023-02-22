@@ -185,8 +185,6 @@ void DDraw::DrawRect(int32_t x, int32_t y, int32_t width, int32_t height, uint32
 
 bool DDraw::DrawBitmap(int32_t x, int32_t y, int32_t width, int32_t height, const char * pBits)
 {
-	const char* src = pBits;
-
 	if (x > (int32_t)m_width || x + (int32_t)width < 0)
 	{
 		return false;
@@ -197,47 +195,25 @@ bool DDraw::DrawBitmap(int32_t x, int32_t y, int32_t width, int32_t height, cons
 		return false;
 	}
 
-	uint32_t clipedWidth = width;
-	uint32_t clipedHeight = height;
-
-	if (x < 0)
-	{
-		clipedWidth = x + (int32_t)width;
-		src -= x * 4;
-		x = 0;
-	}
-
-	if (y < 0)
-	{
-		clipedHeight = y + (int32_t)height;
-		src -= (y * width * 4);
-		y = 0;
-	}
-
-	if (x + width > (int32_t)m_width)
-	{
-		clipedWidth = m_width - x;
-	}
-
-	if (y + height > (int32_t)m_height)
-	{
-		clipedHeight = m_height - y;
-	}
+	uint32_t clippedWidth = width;
+	uint32_t clippedHeight = height;
+	const char* src = pBits;
+	getClippedArea(&x, &y, (int32_t*)&clippedWidth, (int32_t*)&clippedHeight, m_width, m_height, src);
 
 	char* dest = m_pLockedBackBuffer + y * m_lockedBackBufferPitch + x * 4;
 
-	for (size_t row = 0; row < clipedHeight; ++row)
+	for (size_t row = 0; row < clippedHeight; ++row)
 	{
-		for (size_t col = 0; col < clipedWidth; ++col)
+		for (size_t col = 0; col < clippedWidth; ++col)
 		{
 			*(uint32_t*)dest = *(uint32_t*)src;
 			src += 4;
 			dest += 4;
 		}
 
-		src += abs((int32_t)width - (int32_t)clipedWidth) * 4;
+		src += abs((int32_t)width - (int32_t)clippedWidth) * 4;
 
-		dest -= clipedWidth * 4;
+		dest -= clippedWidth * 4;
 		dest += m_lockedBackBufferPitch;
 	}
 
@@ -307,7 +283,7 @@ static void getClippedArea(int32_t* pX, int32_t* pY, int32_t* pWidth, int32_t* p
 	int32_t y = *pY;
 
 	src -= min(0, x * 4);
-	src -= min(0, y * *pWidth * 4);
+	src -= min(0, y * clippedWidth * 4);
 
 	clippedWidth = min(clippedWidth, clippedWidth + x);
 	clippedHeight = min(clippedHeight, clippedHeight + y);
@@ -320,7 +296,7 @@ static void getClippedArea(int32_t* pX, int32_t* pY, int32_t* pWidth, int32_t* p
 		clippedWidth = screenWidth - x;
 	}
 
-	if (x + clippedHeight > (int32_t)screenHeight)
+	if (y + clippedHeight > (int32_t)screenHeight)
 	{
 		clippedHeight = screenHeight - y;
 	}

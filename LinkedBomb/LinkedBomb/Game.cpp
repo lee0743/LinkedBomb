@@ -46,11 +46,6 @@ bool Game::Initialize( HWND hwnd )
 	m_pDDraw = new DDraw;
 	m_pDDraw->Initialize(hwnd);
 
-	InitLogger();
-	LogToBuffer("[SEED] : ");
-	LogIntegerToBuffer(seed);
-	LogToBuffer("\n");
-
 	m_pBackgroundImage = new TGAImage;
 	if (m_pBackgroundImage->LoadTGA( "assets/background.tga" ) == false)
 	{
@@ -112,6 +107,7 @@ bool Game::Initialize( HWND hwnd )
 
 	const int32_t TMP_SIZE = batchWidth * batchHeight * 3;
 	char* pTemp = (char*)malloc( TMP_SIZE );
+
 	fread( pTemp, TMP_SIZE, 1, file );
 
 	fclose( file );
@@ -186,7 +182,7 @@ void Game::Update()
 {
 	m_curTick = GetTickCount64();
 
-	UpdateFPS();
+	UpdateFPS(m_curTick);
 
 	int32_t fps;
 	bool bFPSChanged = GetFPS(&fps);
@@ -212,7 +208,6 @@ void Game::Update()
 			--m_focusedY;
 		}
 
-		LogToBuffer("[KeyPressed] : UP\n");
 		m_KeyPressed_Up = false;
 	}
 
@@ -227,7 +222,6 @@ void Game::Update()
 			++m_focusedY;
 		}
 
-		LogToBuffer("[KeyPressed] : DOWN\n");
 		m_KeyPressed_Down = false;
 	}
 
@@ -242,7 +236,6 @@ void Game::Update()
 			++m_focusedX;
 		}
 
-		LogToBuffer("[KeyPressed] : RIGHT\n");
 		m_KeyPressed_Right = false;
 	}
 
@@ -257,7 +250,6 @@ void Game::Update()
 			--m_focusedX;
 		}
 
-		LogToBuffer("[KeyPressed] : LEFT\n");
 		m_KeyPressed_Left = false;
 	}
 
@@ -265,8 +257,6 @@ void Game::Update()
 	{
 		m_pBombs[m_focusedY][m_focusedX].IsRotating = true;
 		m_KeyPressed_Space = false;
-
-		LogToBuffer("[KeyPressed] : SPACE\n");
 	}
 
 	const uint64_t BOMB_ROTATE_TICK = 41;	// 24fps
@@ -323,7 +313,7 @@ void Game::Update()
 	case eGameStatus::FireFalling:
 	{
 		const uint64_t ELASPED_TICK = m_curTick - m_fireLastMovedTick;
-		const uint64_t FIRE_MOVE_TICK = 500;
+		const uint64_t FIRE_MOVE_TICK = 1;
 		if (ELASPED_TICK < FIRE_MOVE_TICK)
 		{
 			break;
@@ -333,33 +323,28 @@ void Game::Update()
 
 		int32_t fireY = m_pFire->GetY();
 
-		fireY += 64;
-
 		const int FIRE_MAX_DISTANCE = FIRE_END_Y - FIRE_START_Y;
 		if (fireY > FIRE_MAX_DISTANCE)	// FIRE_
 		{
 			m_gameStatus = eGameStatus::Scrolling;
 
-			fireY = 0;
+			fireY = FIRE_START_Y;
 			goto lb_exit;
 		}
 
 		if (fireY % 64 == 0)
 		{
-			const int32_t ROW_BOMB_INDEX = fireY / 64;
-			if (m_pBombs[ROW_BOMB_INDEX][COL_BOMB_NUM - 1].Exist && m_pBombs[ROW_BOMB_INDEX][COL_BOMB_NUM - 1].Direction == eDirection::RIGHT && ROW_BOMB_INDEX != ROW_BOMB_NUM - 1)
+			const int32_t EXPLODING_CHECK_ROW_BOMB_INDEX = (fireY - FIRE_START_Y) / 64;
+			if (m_pBombs[EXPLODING_CHECK_ROW_BOMB_INDEX][COL_BOMB_NUM - 1].Exist && m_pBombs[EXPLODING_CHECK_ROW_BOMB_INDEX][COL_BOMB_NUM - 1].Direction == eDirection::RIGHT && EXPLODING_CHECK_ROW_BOMB_INDEX != ROW_BOMB_NUM - 1)
 			{
-				LogToBuffer("Fired!!: ");
-				LogIntegerToBuffer(ROW_BOMB_INDEX);
-				LogToBuffer(", ");
-				LogIntegerToBuffer(COL_BOMB_NUM - 1);
-				LogToBuffer("\n");
-
 				m_gameStatus = eGameStatus::Exploding;
-				Enqueue(COL_BOMB_NUM - 1, ROW_BOMB_INDEX);
+				Enqueue(COL_BOMB_NUM - 1, EXPLODING_CHECK_ROW_BOMB_INDEX);
+
+				goto lb_exit;
 			}
 		}
 
+		fireY += 2;
 	lb_exit:
 		m_pFire->SetY(fireY);
 	}
@@ -372,8 +357,6 @@ void Game::Update()
 			break;
 		}
 		m_explodeTick = m_curTick;
-
-		LogToBuffer("Exploding!!");
 
 		size_t numExplodingBomb = GetNumExplodingBomb();
 		while (numExplodingBomb-- != 0)
@@ -434,8 +417,6 @@ void Game::Update()
 		}
 		m_explodeTick = m_curTick;
 
-		LogToBuffer("Falling!!\n ");
-
 		bool bStopBombFalling = true;
 
 		for (int32_t row = ROW_BOMB_NUM - 2; row >= 0; --row)
@@ -477,13 +458,10 @@ void Game::Update()
 		{
 			m_gameStatus = eGameStatus::FireFalling;
 		}
-		return;
 	}
 	break;
 	case eGameStatus::Scrolling:
 	{
-		LogToBuffer("Scrolling!!\n");
-
 		m_gameStatus = eGameStatus::FireFalling;
 		for (size_t row = 1; row < ROW_BOMB_NUM; ++row)
 		{
@@ -527,12 +505,13 @@ void Game::Update()
 				assert(false);
 			}
 		}
-
-		return;
-	default:
-		assert(false && "undefind enum");
-		return;
 	}
+	break;
+	default:
+	{
+		assert(false && "undefind enum");
+	}
+	break;
 	}
 }
 
